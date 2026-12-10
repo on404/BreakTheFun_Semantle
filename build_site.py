@@ -19,7 +19,7 @@ SITE_URL = "https://on404.github.io/BreakTheFun_Semantle/"
 CALC_WORDS = 50000  # words in the calculator's in-browser model (the most common ones)
 
 
-def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS) -> bool:
+def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top_cache: str = "") -> bool:
     """A small copy of the word model for the calculator page: the n most common words,
     vectors compressed to 8 bits each (one scale per word). Files:
       model/words.txt  one word per line, most common first
@@ -58,20 +58,31 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS) -> 
         f.write(Q.tobytes())
     # each day's 1000 closest words (over the whole vocabulary, as the game ranks them),
     # so the page can rank anything typed against that day's word
+    # A day's list never changes, so lists from earlier runs are reused (top_cache) when given.
     os.makedirs(os.path.join(out_dir, "model", "top"), exist_ok=True)
+    if top_cache:
+        os.makedirs(top_cache, exist_ok=True)
+    reused = 0
     for e in answers:
         if e.get("word") not in idx or e.get("puzzle") is None:
+            continue
+        dest = os.path.join(out_dir, "model", "top", f"{e['puzzle']}.json")
+        cached = os.path.join(top_cache, f"{e['puzzle']}-{e['word']}.json") if top_cache else ""
+        if cached and os.path.exists(cached):
+            shutil.copyfile(cached, dest); reused += 1
             continue
         a = idx[e["word"]]
         sims = vecs @ vecs[a]
         sims[a] = -9.0
         top = np.argpartition(-sims, 1000)[:1000]
         top = top[np.argsort(-sims[top])]
-        with open(os.path.join(out_dir, "model", "top", f"{e['puzzle']}.json"), "w", encoding="utf-8") as f:
+        with open(dest, "w", encoding="utf-8") as f:
             json.dump([[words[i], round(100.0 * float(sims[i]), 2)] for i in top], f, ensure_ascii=False,
                       separators=(",", ":"))
+        if cached:
+            shutil.copyfile(dest, cached)
     print(f"Calculator model: {len(keep):,} words x {V.shape[1]} dims; top-1000 lists for "
-          f"{sum(1 for e in answers if e.get('word') in idx)} days")
+          f"{sum(1 for e in answers if e.get('word') in idx)} days ({reused} reused)")
     return True
 
 
@@ -82,6 +93,7 @@ def main() -> None:
     ap.add_argument("--status", help="status.json written by semantle_solver.py --status")
     ap.add_argument("--outcome", default="", help="the solve step's outcome in the workflow")
     ap.add_argument("--no-calc-model", action="store_true", help="skip the calculator's word model")
+    ap.add_argument("--top-cache", default="", help="folder that keeps each day's top-1000 list between runs")
     args = ap.parse_args()
 
     if os.path.exists(args.out):
@@ -154,7 +166,7 @@ def main() -> None:
                 f"  <url><loc>{SITE_URL}stats.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
                 "<changefreq>daily</changefreq></url>\n</urlset>\n")
     if not args.no_calc_model:
-        build_calc_model(args.out, solved)
+        build_calc_model(args.out, solved, top_cache=args.top_cache)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "
           f"status: {(status or {}).get('outcome')}")

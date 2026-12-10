@@ -41,8 +41,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
-      - run: pip install numpy requests
+      - run: pip install -r requirements.txt
 
       # The word model (~72 MB) and its closest-word table are downloaded/computed once, then cached.
       - uses: actions/cache@v4
@@ -52,6 +54,12 @@ jobs:
             hebrew_w2v_vectors.npy
             hebrew_w2v_fp30000.npy
           key: hebrew-w2v-67855af-v1
+
+      - uses: actions/cache@v4     # each day's top-1000 list for the calculator, built once
+        with:
+          path: .top-cache
+          key: top-1000-67855af-v1-${{ github.run_id }}
+          restore-keys: top-1000-67855af-v1-
 
       - name: Crack the word
         id: crack
@@ -69,6 +77,7 @@ jobs:
         run: python check_data.py site/data/answers.json || { git checkout -- site/data/answers.json; exit 1; }
 
       - name: Save the result
+        id: save
         if: always() && steps.check.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
@@ -79,31 +88,45 @@ jobs:
             exit 0
           fi
           git commit -m "Word of the day ($(date -u +%FT%H:%MZ))"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           for attempt in 1 2 3; do
             git pull --rebase && git push && exit 0
             echo "Push failed (attempt $attempt); retrying"; sleep $((attempt * 10))
           done
           exit 1
 
+      # A scheduled run that only finds the word already solved, with nothing new to save,
+      # leaves the site as it is. Manual runs, new words and failures always publish.
+      - name: Decide whether to publish
+        id: pub
+        if: always()
+        run: |
+          out=$(python -c "import json;print(json.load(open('status.json')).get('outcome',''))" 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$out" = "already_solved" ] && [ "${{ steps.save.outputs.changed }}" != "true" ]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"; echo "Nothing new; the site stays as it is."
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/configure-pages@v5
-        if: always()
+        if: always() && steps.pub.outputs.go == 'true'
       - name: Announce on Telegram (only if the secrets are set)
-        if: always()
+        if: always() && steps.pub.outputs.go == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py status.json site/data/answers.json || true
 
       - name: Build the website
-        if: always()
-        run: python build_site.py site _site --status status.json --outcome "${{ steps.crack.outcome }}"
+        if: always() && steps.pub.outputs.go == 'true'
+        run: python build_site.py site _site --status status.json --outcome "${{ steps.crack.outcome }}" --top-cache .top-cache
       - uses: actions/upload-pages-artifact@v3
-        if: always()
+        if: always() && steps.pub.outputs.go == 'true'
         with:
           path: _site
       - uses: actions/deploy-pages@v4
         id: deployment
-        if: always()
+        if: always() && steps.pub.outputs.go == 'true'
 
       # Optional dead-man's switch: with a healthchecks.io check URL in the HEALTHCHECK_URL secret,
       # a failed run, or no run at all for a day, sends an alert.
