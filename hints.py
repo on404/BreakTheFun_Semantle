@@ -21,7 +21,7 @@ import requests
 UA = {"User-Agent": "BreakTheFun-Semantle/1.0 (+https://github.com/on404/BreakTheFun_Semantle)"}
 WIKT = "https://he.wiktionary.org/w/api.php"
 WIKI_SUMMARY = "https://he.wikipedia.org/api/rest_v1/page/summary/"
-NIQQUD = re.compile(r"[֑-ׇ]")
+NIQQUD = re.compile("[\u0591-\u05BD\u05BF-\u05C7]")   # vowel points and accents, but not the maqaf (־)
 PREFIXES = sorted(["ו", "ה", "ב", "ל", "מ", "ש", "כ", "וה", "וב", "ול", "ומ", "וש", "שה", "שב", "של", "מה", "לה", "בה", "כש"],
                   key=len, reverse=True)
 MAX_LEN = 220
@@ -66,14 +66,28 @@ def short(text: str) -> str:
     return (cut[: cut.rfind(" ")] if " " in cut else cut) + "…"
 
 
-def wiktionary(word: str, s: requests.Session) -> dict:
-    """Part of speech (and gender) and the first definitions from Hebrew Wiktionary."""
-    r = s.get(WIKT, params={"action": "parse", "page": word, "prop": "wikitext", "redirects": 1,
+def _wikt_page(title: str, s: requests.Session) -> str:
+    r = s.get(WIKT, params={"action": "parse", "page": title, "prop": "wikitext", "redirects": 1,
                             "format": "json", "formatversion": 2}, timeout=20)
     data = r.json()
-    if "error" in data:
+    return "" if "error" in data else data.get("parse", {}).get("wikitext", "")
+
+
+def wiktionary(word: str, s: requests.Session) -> dict:
+    """Part of speech (and gender) and definitions of the first entry on the Hebrew Wiktionary page."""
+    wt = _wikt_page(word, s)
+    if not wt:   # entries are often titled with niqqud: find one whose plain spelling is the word
+        r = s.get(WIKT, params={"action": "query", "list": "search", "srsearch": word, "srlimit": 10,
+                                "format": "json", "formatversion": 2}, timeout=20)
+        for hit in r.json().get("query", {}).get("search", []):
+            if NIQQUD.sub("", hit["title"]).replace("\u05BE", "") == word:
+                wt = _wikt_page(hit["title"], s)
+                break
+    if not wt:
         return {}
-    wt = data.get("parse", {}).get("wikitext", "")
+    # a page can hold several words with the same spelling: use the first entry only
+    parts = re.split(r"\n==[^=].*?==\s*\n", "\n" + wt)
+    wt = next((p for p in parts if re.search(r"^#(?![:*#])", p, re.M)), wt)
     out = {}
     pos = re.search(r"\|\s*חלק דיבר\s*=\s*([^|\n}]+)", wt)
     gender = re.search(r"\|\s*מין\s*=\s*([^|\n}]+)", wt)
