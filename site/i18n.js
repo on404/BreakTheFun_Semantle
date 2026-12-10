@@ -114,6 +114,8 @@ window.I18N = {
     K33: "המספרים הם הציון של כל מילה מול {word}, כמו בסמנטעל.",
     K34: "המספרים הם הציון הממוצע של כל מילה מול שלוש האחרות. לזו שלא שייכת יש הכי נמוך.",
     K35: "ניקוד: {ok}/{n}",
+    J0: "חלקי העמוד", J1: "חישוב", J2: "תמונה", J3: "צירים", J4: "השוואה", J5: "משחקים",
+    NAV: "עמודים", U1: "המילה מוסתרת", U2: "רמזים, מהעדין לחושפני",
     LANG: "EN", LANGT: "Switch to English",
   },
   en: {
@@ -227,6 +229,8 @@ window.I18N = {
     K33: "The numbers are each word's score against {word}, as in Semantle.",
     K34: "The numbers are each word's average score against the other three. The one that doesn't belong has the lowest.",
     K35: "Score: {ok}/{n}",
+    J0: "Page sections", J1: "Calculate", J2: "Picture", J3: "Axes", J4: "Compare", J5: "Games",
+    NAV: "Pages", U1: "The word is hidden", U2: "Hints, gentlest first",
     LANG: "עב", LANGT: "מעבר לעברית",
   },
 };

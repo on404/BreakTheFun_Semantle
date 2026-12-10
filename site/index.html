@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=2">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="alternate" type="application/rss+xml" title="BreakTheFun · סמנטעל" href="feed.xml">
-<link rel="preload" href="fonts/frank-ruhl-libre-hebrew-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rubik-hebrew-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
@@ -34,14 +34,17 @@
 <body data-title="T1">
 <div class="wrap">
   <header>
-    <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
-    <nav>
-      <a href="calc.html" data-i18n="H1">Calculator</a>
-      <a href="stats.html" data-i18n="H2">Stats</a>
-      <a href="feed.xml" title="RSS feed: get each new word in your feed reader" data-i18n-title="H4">RSS</a>
-      <button class="lang" id="langBtn" type="button">EN</button>
-      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+    <a class="brand" href="./"><img src="icons/favicon-64.png?v=2" alt="" width="40" height="40"><span>Break<b>The</b>Fun</span></a>
+    <nav class="tabs" aria-label="Pages" data-i18n-aria="NAV">
+      <a href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><rect x="8" y="13" width="4" height="4" rx="1" fill="currentColor" stroke="none"/></svg><span data-i18n="S1">Today</span></a>
+      <a href="calc.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span data-i18n="H1">Calculator</span></a>
+      <a href="stats.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3.5" height="6" rx="1"/><rect x="10.5" y="6" width="3.5" height="11" rx="1"/><rect x="15.5" y="9" width="3.5" height="8" rx="1"/></svg><span data-i18n="H2">Stats</span></a>
     </nav>
+    <div class="tools">
+      <a href="feed.xml" title="RSS feed: get each new word in your feed reader" aria-label="RSS" data-i18n-title="H4"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg></a>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
   </header>
   <div class="status" id="status" hidden></div>
 
@@ -94,9 +97,13 @@
     const key = "hints-" + entry.puzzle;
     let shown = Math.min(+store.get(key) || 0, steps.length);
     const wrap = el("div", "hints");
+    const head = el("div", "hinthead"), dots = el("div", "dots");
+    dots.setAttribute("aria-hidden", "true");
+    head.append(el("b", null, t("U2")), dots);
     const list = el("ol", "hintlist");
     const btn = el("button", "ghost", "");
     const draw = () => {
+      dots.replaceChildren(...steps.map((_, k) => el("i", k < shown ? "on" : null)));
       list.replaceChildren();
       steps.slice(0, shown).forEach((s) => {
         const li = el("li");
@@ -110,7 +117,7 @@
       btn.textContent = shown ? t("H14", { shown, n: steps.length }) : t("H13", { n: steps.length });
     };
     btn.onclick = () => { shown++; store.set(key, shown); draw(); };
-    wrap.append(list, btn);
+    wrap.append(head, list, btn);
     draw();
     box.append(wrap);
   }
@@ -153,14 +160,29 @@
       body.append(el("div", "pending tag", t("H35")));
       return;
     }
-    const w = el("div", "word", entry.word);
-    w.lang = "he"; w.setAttribute("aria-hidden", "true");
+    // letter tiles, face down: always four "?" so the hidden word gives nothing away
+    const w = el("div", "word"), row = el("div", "tiles-row"), sr = el("span", "sr", t("U1"));
+    w.lang = "he";
+    const lay = (letters) => {
+      row.style.setProperty("--n", letters.length); row.replaceChildren();
+      letters.forEach((ch, i) => {
+        const tl = el("span", "tile"); tl.style.setProperty("--i", i); tl.setAttribute("aria-hidden", "true");
+        tl.append(el("span", "front", ch), el("span", "back", "?")); row.append(tl);
+      });
+    };
+    lay(["", "", "", ""]);
+    w.append(row, sr);
     const bar = el("div", "revealbar");
     const btn = el("button", null, t("H10"));
     btn.onclick = () => {
-      const hidden = box.classList.toggle("hidden");
+      const hidden = !box.classList.contains("hidden");
+      if (hidden) { box.classList.remove("revealed"); box.classList.add("hidden"); setTimeout(() => { if (box.classList.contains("hidden")) lay(["", "", "", ""]); }, 600); }
+      else {
+        lay([...entry.word]); box.classList.remove("hidden");
+        requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("revealed")));
+      }
       $("pathSec").classList.toggle("hidden", hidden || !(entry.path || []).length);
-      w.setAttribute("aria-hidden", hidden ? "true" : "false");
+      sr.textContent = hidden ? t("U1") : entry.word;
       btn.textContent = hidden ? t("H10") : t("H11");
     };
     const sh = el("button", "ghost", t("H12")); sh.onclick = () => share(entry);
