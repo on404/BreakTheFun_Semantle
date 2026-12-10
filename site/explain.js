@@ -27,7 +27,7 @@
     lab.append(nm);
     const cells = el("div", "xs-strip");
     cells.setAttribute("role", "img");
-    cells.setAttribute("aria-label", `${name}: ${values.length} numbers`);
+    cells.setAttribute("aria-label", t("NUM", { name, n: values.length }));
     values.forEach((x, i) => {
       const c = el("span", "xs-cell");
       const p = Math.min(100, Math.round((Math.abs(x) / scale) * 100));

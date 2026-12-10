@@ -29,7 +29,7 @@
  "dateModified": "{{UPDATED}}"}
 </script>
 </head>
-<body>
+<body data-title="T1">
 <div class="wrap">
   <header>
     <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
@@ -43,8 +43,8 @@
   </header>
   <div class="status" id="status" hidden></div>
 
-  <h1 class="he" lang="he" dir="rtl">סמנטעל: התשובה של היום</h1>
-  <p class="intro" lang="he" dir="rtl">הפתרון היומי לסמנטעל: בכל חצות המערכת פותרת עבורכם אוטומטית את המילה הסודית, כדי שתוכלו לחזור לישון. תקועים על 998/1000 כבר שעה? קחו רמזים הדרגתיים. התשובה הסופית מוסתרת למניעת ספוילרים – תלחצו רק אם באמת נשברתם.</p>
+  <h1 class="he" data-i18n="P1">סמנטעל: התשובה של היום</h1>
+  <p class="intro" data-i18n="P2">הפתרון היומי לסמנטעל: בכל חצות המערכת פותרת עבורכם אוטומטית את המילה הסודית, כדי שתוכלו לחזור לישון. תקועים על 998/1000 כבר שעה? קחו רמזים הדרגתיים. התשובה הסופית מוסתרת למניעת ספוילרים – תלחצו רק אם באמת נשברתם.</p>
   <noscript><p class="intro" lang="he" dir="rtl">הפתרון האחרון: חידה #{{PUZZLE}} ({{DATE}}). הפעילו JavaScript כדי לראות רמזים ואת המילה.</p></noscript>
 
   <section id="today" class="today hidden" aria-live="polite">
@@ -115,9 +115,9 @@
   // ---- share: spoiler-free ------------------------------------------------
   async function share(entry) {
     const url = location.origin + location.pathname;
-    const text = `סמנטעל #${entry.puzzle} נכנע תוך ${entry.guesses ?? "?"} ניחושים 🔓 רמזים והתשובה (מוסתרת, בלי ספוילרים):`;
+    const text = t("SH1", { n: entry.puzzle, g: entry.guesses ?? "?" });
     try {
-      if (navigator.share) { await navigator.share({ title: "סמנטעל #" + entry.puzzle, text, url }); return; }
+      if (navigator.share) { await navigator.share({ title: t("SH2", { n: entry.puzzle }), text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url);
       toast(t("H36"));
     } catch (e) { if (e && e.name !== "AbortError") toast(t("H37")); }

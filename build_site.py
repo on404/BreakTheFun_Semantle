@@ -5,9 +5,6 @@ number/date in the HTML (spoiler-free: never the word), and writes data/status.j
 the last run did), feed.xml (RSS) and sitemap.xml.
 
     python build_site.py site _site [--status status.json] [--outcome success|failure]
-
-To verify the site in Google Search Console with the "HTML file" method, put the
-google<...>.html file you get from Google into site/ and it is published as is.
 """
 import argparse
 import datetime as dt
