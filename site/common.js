@@ -61,7 +61,7 @@
     root.querySelectorAll("[data-i18n-ph]").forEach((e) => e.setAttribute("placeholder", t(e.dataset.i18nPh)));
     if (document.body && document.body.dataset.title) document.title = t(document.body.dataset.title);
     const lb = document.getElementById("langBtn");
-    if (lb) { lb.textContent = t("LANG"); lb.setAttribute("aria-label", t("LANGT")); lb.title = t("LANGT");
+    if (lb) { lb.textContent = t("LANG"); lb.lang = LANG === "he" ? "en" : "he"; lb.setAttribute("aria-label", t("LANGT")); lb.title = t("LANGT");
       lb.onclick = () => { store.set("lang", LANG === "he" ? "en" : "he"); location.reload(); }; }
   }
 

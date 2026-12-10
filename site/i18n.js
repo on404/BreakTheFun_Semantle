@@ -135,7 +135,9 @@ window.I18N = {
     F17: "הבקשה מוכנה לשליחה. תודה!",
     J0: "ניווט בעמוד", J1: "חישוב", J2: "תרשים", J3: "צירים", J4: "השוואה", J5: "משחקים",
     NAV: "תפריט ניווט", U1: "המילה מוסתרת", U2: "רמזים (מהעדין לחושפני)",
-    LANG: "EN", LANGT: "Switch to English",
+    H46: "המחשבון מראה איך הציון נקבע: כל מילה היא רשימה של 100 מספרים, והציון הוא הקוסינוס בין המילה שלכם למילה היומית, כפול 100.",
+    H47: "המשחק המקורי", H48: "קוד מקור", H49: "קישורים",
+    LANG: "English", LANGT: "Switch to English",
   },
   en: {
     H1: "Calculator", H2: "Stats", H3: "RSS", H4: "RSS feed: get each new word in your feed reader",
@@ -269,6 +271,8 @@ window.I18N = {
     F17: "Your request is ready to send. Thanks!",
     J0: "Page sections", J1: "Calculate", J2: "Picture", J3: "Axes", J4: "Compare", J5: "Games",
     NAV: "Pages", U1: "The word is hidden", U2: "Hints, gentlest first",
-    LANG: "עב", LANGT: "מעבר לעברית",
+    H46: "The calculator shows how the score is worked out: every word is a list of 100 numbers, and the score is the cosine between your word and the day's word, times 100.",
+    H47: "The original game", H48: "Source code", H49: "Links",
+    LANG: "עברית", LANGT: "מעבר לעברית",
   },
 };
