@@ -1,0 +1,10 @@
+# word model, downloaded/computed on first run
+hebrew_w2v_*.txt
+hebrew_w2v_*.npy
+*.part
+*.heb.npz
+wiki.he.vec*
+# per-day guess logs
+semantle_guesses_*.json
+__pycache__/
+*.tmp

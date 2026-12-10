@@ -1,0 +1,72 @@
+name: Crack today's word
+
+on:
+  schedule:
+    # The game switches to a new word at 00:00 UTC (02:00 Israel winter time, 03:00 summer).
+    # GitHub can delay or skip scheduled runs, so there are backup runs; each one exits
+    # straight away if today's word is already solved.
+    - cron: "1 0 * * *"    # 00:01 UTC
+    - cron: "37 0 * * *"   # backup
+    - cron: "13 2 * * *"   # backup
+  workflow_dispatch: {}    # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write   # commit site/data/answers.json
+  pages: write      # publish the website
+  id-token: write
+
+concurrency:
+  group: crack
+  cancel-in-progress: false
+
+jobs:
+  crack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install numpy requests
+
+      # The word model (~72 MB) and its closest-word table are downloaded/computed once, then cached.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            hebrew_w2v_words.txt
+            hebrew_w2v_vectors.npy
+            hebrew_w2v_fp30000.npy
+          key: hebrew-w2v-67855af-v1
+
+      - name: Crack the word
+        run: python semantle_solver.py --record site/data/answers.json
+
+      - name: Save the result
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/answers.json
+          if git diff --cached --quiet; then
+            echo "No change."
+          else
+            git commit -m "Word for $(date -u +%F)"
+            git pull --rebase --autostash
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+        if: always()
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        if: always()
