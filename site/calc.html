@@ -124,6 +124,37 @@
   @media (max-width: 480px) { .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; } .chip { flex: none; } .vs .score { font-size: 26px; } }
   @media (max-width: 560px) { .legend { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px 26px; } .vs { grid-template-columns: 1fr; } .vs .side { flex-direction: row; flex-wrap: wrap; align-items: center; } .vs .side select { max-width: 100%; } }
   @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .stage canvas { height: 340px; } .cmp { grid-template-columns: 1fr 1fr; } .cmp button { grid-column: span 2; } }
+  .opt { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--dim); cursor: pointer; }
+  .opt input { width: 16px; height: 16px; accent-color: var(--warm); }
+  .note { margin: 0 0 8px; font-size: 12px; color: var(--dim); }
+  .results li.typed .w::before { background: var(--warm); opacity: .45; }
+  .results li.typed .n { color: var(--warm); font-weight: 700; }
+  details.alt { margin-top: 12px; font-size: 13px; color: var(--dim); }
+  details.alt summary { cursor: pointer; }
+  details.alt table { width: 100%; margin-top: 8px; border-collapse: collapse; }
+  details.alt td, details.alt th { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: start; }
+  details.alt td.w { font: 500 16px var(--serif); color: var(--ink); }
+  details.alt td.mono { font: 13px var(--mono); }
+  .axes { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px 10px; align-items: center; }
+  .axes .lab { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .axes .to { color: var(--dim); text-align: center; }
+  .axes input[type=text] { font-size: 18px; padding: 7px 10px; }
+  .axes button { grid-column: 1 / -1; justify-self: start; }
+  .plane { margin-top: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+  .plane canvas { display: block; width: 100%; height: 420px; }
+  .gtabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gtabs button[aria-pressed=false] { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .gq { margin: 16px 0 10px; font-size: 16px; }
+  .gq b { font: 700 24px var(--serif); color: var(--warm); }
+  .gopts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .gopts button { font: 600 20px var(--serif); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px; min-width: 96px; }
+  .gopts button:hover:not(:disabled) { border-color: var(--warm); }
+  .gopts button.good { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+  .gopts button.badc { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .gopts button small { display: block; font: 12px var(--mono); color: var(--dim); margin-top: 2px; }
+  .gfoot { display: flex; gap: 14px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .gfoot .sc { font: 13px var(--mono); color: var(--dim); }
+  @media (max-width: 560px) { .axes { grid-template-columns: 1fr auto 1fr; } .axes .lab { grid-column: 1 / -1; } .plane canvas { height: 320px; } .gopts button { flex: 1 1 40%; } }
 </style>
 </head>
 <body data-title="T3">
@@ -148,6 +179,7 @@
       <button type="submit" data-i18n="C1">Calculate</button>
     </form>
     <div class="chips" id="chips"></div>
+    <label class="opt"><input type="checkbox" id="incl"> <span data-i18n="K1">Show the words I typed in the results too</span></label>
     <div class="msg" id="msg"></div>
     <div class="vs" id="vs" hidden>
       <div><div class="k" id="vsLabel"></div><div class="score" id="vsScore">–</div></div>
@@ -180,9 +212,41 @@
       </div>
       <div>
         <h2 style="margin-top:0" data-i18n="C32">Nearest words</h2>
+        <p class="note" id="resNote"></p>
         <ol class="results" id="results"><li class="loading" data-i18n="C21">Loading the word model (about 6 MB, once)…</li></ol>
       </div>
     </div>
+    <details class="alt"><summary data-i18n="K4">Show the picture as a table</summary><div id="ptsTable"></div></details>
+  </section>
+
+  <h2 data-i18n="K10">Pick your own axes</h2>
+  <p class="xs-dim" style="margin:-4px 0 0" data-i18n="K11">Choose two pairs of opposite words. Each pair is a direction; every word is placed by how much closer it is to one end than the other. Unlike the 3D view, these directions mean something you chose.</p>
+  <section class="calc" style="margin-top:12px">
+    <form class="axes" id="axForm" autocomplete="off">
+      <span class="lab" data-i18n="K12">Across</span>
+      <input type="text" id="xa" lang="he" dir="rtl" aria-label="Across: first word" data-i18n-aria="K15"><span class="to">↔</span>
+      <input type="text" id="xb" lang="he" dir="rtl" aria-label="Across: second word" data-i18n-aria="K16">
+      <span class="lab" data-i18n="K13">Up</span>
+      <input type="text" id="ya" lang="he" dir="rtl" aria-label="Up: first word" data-i18n-aria="K17"><span class="to">↔</span>
+      <input type="text" id="yb" lang="he" dir="rtl" aria-label="Up: second word" data-i18n-aria="K18">
+      <button type="submit" data-i18n="K14">Draw</button>
+    </form>
+    <div class="chips" id="axChips"></div>
+    <div class="msg" id="axMsg"></div>
+    <div class="plane"><canvas id="ax" role="img" aria-label="Words placed on the two chosen directions" data-i18n-aria="K19"></canvas></div>
+    <details class="alt"><summary data-i18n="K4">Show the picture as a table</summary><div id="axTable"></div></details>
+  </section>
+
+  <h2 data-i18n="K20">Games</h2>
+  <section class="calc">
+    <div class="gtabs" role="group">
+      <button type="button" id="gCloser" aria-pressed="true" data-i18n="K21">Which is closer?</button>
+      <button type="button" id="gOdd" aria-pressed="false" data-i18n="K22">Odd one out</button>
+    </div>
+    <div class="gq" id="gQ" aria-live="polite"></div>
+    <div class="gopts" id="gOpts"></div>
+    <div class="msg" id="gOut" aria-live="polite"></div>
+    <div class="gfoot"><button type="button" class="ghost" id="gNext" data-i18n="K23">Next</button><span class="sc" id="gScore"></span></div>
   </section>
 
   <h2 id="triesH" hidden data-i18n="C33">Your tries against this day's word</h2>
@@ -336,11 +400,13 @@
     let len = 0; for (const x of sum) len += x * x;
     if (len < 1e-9) { fail(t("C19")); return; }
     const r = norm(sum);
-    const skip = new Set(terms.map(([, w]) => IDX.get(w)));
-    const { top } = nearest(r, 10, skip);
+    const typed = new Set(terms.map(([, w]) => IDX.get(w)));
+    const incl = $("incl").checked;
+    const { top } = nearest(r, 10, incl ? new Set() : typed);
+    $("resNote").textContent = terms.length > 1 ? (incl ? t("K3") : t("K2")) : "";
     const ol = $("results"); ol.replaceChildren();
     top.forEach(([i, s], k) => {
-      const li = el("li"); const w = el("span", "w", W[i]); w.lang = "he"; w.title = "Calculate from this word";
+      const li = el("li", typed.has(i) ? "typed" : null); const w = el("span", "w", W[i]); w.lang = "he"; w.title = "Calculate from this word";
       w.style.setProperty("--pct", Math.max(0, Math.min(100, s)) + "%");
       w.onclick = () => { $("expr").value = W[i]; go(); };
       li.append(el("span", "n", k + 1), w, el("span", "s", s.toFixed(2))); ol.append(li);
@@ -352,7 +418,7 @@
     // points for the 3D view
     const pts = terms.map(([s, w]) => ({ v: vec(IDX.get(w)), label: w, sign: s > 0 ? "+" : "−", kind: s > 0 ? "plus" : "minus" }));
     if (terms.length > 1) pts.push({ v: r, label: t("G17"), sign: "=", kind: "result" });
-    top.slice(0, 8).forEach(([i], k) => pts.push({ v: vec(i), label: W[i], kind: "near", rank: k }));
+    top.filter(([i]) => !typed.has(i)).slice(0, 8).forEach(([i], k) => pts.push({ v: vec(i), label: W[i], kind: "near", rank: k }));
     if (DAY) {
       const single = terms.length === 1 && terms[0][0] > 0 ? terms[0][1] : null;
       const fromGame = single && single !== DAY.word && DAY.game.has(single) ? DAY.game.get(single) : null;
@@ -373,8 +439,154 @@
       $("explain").hidden = $("explainH").hidden = false;
     }
     scene = project(pts);
+    LAST = { pts, r };
+    pointsTable(); drawAxes();
     try { history.replaceState(null, "", "#" + encodeURIComponent(text)); } catch (e) { /* ignore */ }
   }
+
+  // ---------- text version of the 3D picture ----------
+  let LAST = null;
+  const cosv = (a, b) => { let d = 0, na = 0, nb = 0; for (let k = 0; k < D; k++) { d += a[k] * b[k]; na += a[k] * a[k]; nb += b[k] * b[k]; } return 100 * d / (Math.sqrt(na * nb) || 1); };
+  const KIND = { plus: "K5", minus: "K6", result: "K7", near: "K8", target: "K9" };
+  function table(head, rows) {
+    const tb = el("table"), hr = el("tr"); head.forEach((h) => hr.append(el("th", null, h))); tb.append(hr);
+    rows.forEach((r) => { const tr = el("tr"); r.forEach(([cls, v], k) => { const td = el("td", cls, v); if (k === 0) td.lang = "he"; tr.append(td); }); tb.append(tr); });
+    return tb;
+  }
+  function pointsTable() {
+    if (!LAST) return;
+    $("ptsTable").replaceChildren(table([t("K24"), t("K25"), t("K26")],
+      LAST.pts.map((p) => [["w", p.label], [null, t(KIND[p.kind])], ["mono", p.kind === "result" ? "100.00" : cosv(p.v, LAST.r).toFixed(2)]])));
+  }
+
+  // ---------- your own axes ----------
+  const AX_PRESETS = [["גבר", "אישה", "ילד", "זקן"], ["קר", "חם", "קטן", "גדול"], ["עני", "עשיר", "רע", "טוב"], ["לילה", "יום", "ישן", "חדש"], ["כפר", "עיר", "ים", "מדבר"]];
+  let AX = null;          // {words:[xa,xb,ya,yb], dirs}
+  function setAxes(words) {
+    const miss = words.filter((w) => !IDX.has(w));
+    if (words.some((w) => !w)) { $("axMsg").className = "msg err"; $("axMsg").textContent = t("K27"); return false; }
+    if (miss.length) { $("axMsg").className = "msg err"; $("axMsg").textContent = t("C18", { words: miss.join(", ") }); return false; }
+    $("axMsg").className = "msg"; $("axMsg").textContent = "";
+    AX = { words, v: words.map((w) => vec(IDX.get(w))) };
+    ["xa", "xb", "ya", "yb"].forEach((id, k) => ($(id).value = words[k]));
+    return true;
+  }
+  // x = closeness to the second word minus closeness to the first, in game points
+  const place = (v) => [cosv(v, AX.v[1]) - cosv(v, AX.v[0]), cosv(v, AX.v[3]) - cosv(v, AX.v[2])];
+  function axPoints() {
+    const out = AX.words.map((w, k) => ({ label: w, v: AX.v[k], kind: "axis" }));
+    if (LAST) LAST.pts.forEach((p) => { if (!AX.words.includes(p.label)) out.push(p); });
+    return out.map((p) => ({ ...p, xy: place(p.v) }));
+  }
+  const axc = $("ax"), actx = axc.getContext("2d");
+  function drawAxes() {
+    if (!AX || !W) return;
+    const dpr = window.devicePixelRatio || 1, w = axc.clientWidth, h = axc.clientHeight;
+    if (!w) return;
+    axc.width = w * dpr; axc.height = h * dpr; actx.setTransform(dpr, 0, 0, dpr, 0, 0); actx.clearRect(0, 0, w, h);
+    const pts = axPoints();
+    let m = 5; pts.forEach((p) => p.xy.forEach((x) => (m = Math.max(m, Math.abs(x)))));
+    m *= 1.08;
+    const rtl = document.documentElement.dir === "rtl", sx = rtl ? -1 : 1;   // the first word sits where the form puts it
+    const pad = 34, X = (x) => w / 2 + sx * (x / m) * (w / 2 - pad), Y = (y) => h / 2 - (y / m) * (h / 2 - pad);
+    const col = { plus: css("--cool"), minus: css("--hot"), result: css("--ok"), near: css("--dim"), target: css("--warm"), axis: css("--ink") };
+    const line = css("--line"), ink = css("--ink"), dim = css("--dim"), bg = css("--bg");
+    actx.strokeStyle = line; actx.lineWidth = 1;
+    actx.beginPath(); actx.moveTo(pad / 2, h / 2); actx.lineTo(w - pad / 2, h / 2); actx.moveTo(w / 2, pad / 2); actx.lineTo(w / 2, h - pad / 2); actx.stroke();
+    // end labels of each direction
+    actx.font = `600 14px "Frank Ruhl Libre", serif`; actx.fillStyle = dim; actx.direction = "rtl";
+    const [lw, rw] = rtl ? [AX.words[1], AX.words[0]] : [AX.words[0], AX.words[1]];
+    actx.textAlign = "left"; actx.fillText("◂ " + lw, 6, h / 2 + 18);
+    actx.textAlign = "right"; actx.fillText(rw + " ▸", w - 6, h / 2 + 18);
+    actx.textAlign = "start"; actx.direction = "ltr"; actx.fillText("▴ " + AX.words[3], w / 2 + 6, 16); actx.fillText("▾ " + AX.words[2], w / 2 + 6, h - 8);
+    actx.font = "11px " + css("--mono"); actx.textAlign = "left";
+    actx.fillText(`±${m.toFixed(0)}`, 6, 14);
+    const order = pts.slice().sort((a, b) => (a.kind === "near") - (b.kind === "near") || (a.rank || 0) - (b.rank || 0));
+    const boxes = [];
+    order.reverse().forEach((p) => {        // dots: near words first, so the important ones sit on top
+      const x = X(p.xy[0]), y = Y(p.xy[1]), c = col[p.kind];
+      actx.fillStyle = c; actx.strokeStyle = bg; actx.lineWidth = 2; actx.beginPath();
+      if (p.kind === "target") { const r = 7; actx.moveTo(x, y - r); actx.lineTo(x + r, y); actx.lineTo(x, y + r); actx.lineTo(x - r, y); actx.closePath(); }
+      else actx.arc(x, y, p.kind === "near" ? 4 : p.kind === "axis" ? 3.5 : 6, 0, 7);
+      actx.fill(); actx.stroke();
+    });
+    order.reverse().forEach((p) => {        // labels: important first, skip near-word labels that collide
+      const x = X(p.xy[0]), y = Y(p.xy[1]), big = p.kind !== "near" && p.kind !== "axis";
+      actx.font = `${big ? 800 : 500} ${big ? 16 : 13}px "Frank Ruhl Libre", serif`; actx.direction = "rtl"; actx.textAlign = "center";
+      const tw = actx.measureText(p.label).width, lx = Math.max(tw / 2 + 4, Math.min(w - tw / 2 - 4, x));
+      const bx = { x0: lx - tw / 2, x1: lx + tw / 2, y0: y - 24, y1: y - 8 };
+      if (!big && boxes.some((b) => bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0)) return;
+      boxes.push(bx);
+      actx.lineWidth = 4; actx.strokeStyle = bg; actx.fillStyle = big ? ink : dim;
+      actx.strokeText(p.label, lx, y - 10); actx.fillText(p.label, lx, y - 10);
+    });
+    $("axTable").replaceChildren(table([t("K24"), t("K25"), `${AX.words[0]} ↔ ${AX.words[1]}`, `${AX.words[2]} ↔ ${AX.words[3]}`],
+      pts.map((p) => [["w", p.label], [null, p.kind === "axis" ? t("K28") : t(KIND[p.kind])], ["mono", p.xy[0].toFixed(1)], ["mono", p.xy[1].toFixed(1)]])));
+  }
+  $("axForm").onsubmit = (e) => { e.preventDefault(); if (W && setAxes(["xa", "xb", "ya", "yb"].map((id) => clean($(id).value)))) drawAxes(); };
+  AX_PRESETS.forEach((p) => { const b = el("button", "chip", `${p[0]}↔${p[1]} · ${p[2]}↔${p[3]}`); b.type = "button"; b.lang = "he";
+    b.onclick = () => { if (W && setAxes(p)) drawAxes(); }; $("axChips").append(b); });
+  window.addEventListener("resize", () => drawAxes());
+
+  // ---------- games ----------
+  let GAME = "closer", G = null, gOk = 0, gN = 0;
+  // everyday nouns, so the games use words people know (not inflected forms or names)
+  const GAME_WORDS = "כלב חתול סוס פרה עז כבש חמור אריה נמר זאב שועל דוב פיל קוף זברה ארנב עכבר נחש צב צפרדע דג כריש לוויתן דולפין תמנון ציפור נשר יונה תרנגול ברווז ינשוף תוכי דבורה נמלה פרפר זבוב יתוש עכביש לחם חלב גבינה ביצה בשר עוף אורז פסטה פיצה מרק סלט עוגה עוגייה שוקולד גלידה דבש סוכר מלח פלפל תפוח בננה תפוז לימון ענבים אבטיח תות עגבנייה מלפפון גזר בצל שום אדמה קפה תה מיץ יין בירה מים ראש יד רגל עין אוזן אף פה שן לשון לב בטן גב כתף ברך אצבע שיער עור עצם דם מוח אבא אמא אח אחות סבא סבתא דוד דודה בן בת תינוק ילד ילדה נער אישה גבר חבר שכן מורה רופא שוטר חייל טבח נהג טייס צייר זמר שחקן סופר עורך מהנדס חקלאי דייג בית חדר מטבח מקלחת מיטה כיסא שולחן ארון דלת חלון קיר תקרה רצפה מנורה מראה שטיח כרית שמיכה מקרר תנור כיריים כוס צלחת סכין מזלג כפית סיר מחבת עיר כפר רחוב כביש גשר נמל שדה יער הר גבעה עמק נהר אגם ים חוף מדבר אי מערה סלע חול אבן עץ פרח דשא עלה שורש שמש ירח כוכב שמיים ענן גשם שלג רוח סערה ברק רעם קשת ערפל חורף קיץ אביב סתיו בוקר ערב לילה מכונית אוטובוס רכבת מטוס אונייה סירה אופניים אופנוע משאית מונית מסוק טיל חולצה מכנסיים שמלה חצאית מעיל כובע נעל גרב כפפה צעיף חגורה משקפיים טבעת שעון תיק ארנק שמחה עצב כעס פחד אהבה שנאה קנאה גאווה בושה תקווה געגוע בדידות כדורגל כדורסל טניס שחייה ריצה אגרוף שחמט גיטרה פסנתר כינור תוף חליל שיר מנגינה ריקוד ספר עט עיפרון מחברת מכתב עיתון מחשב טלפון מצלמה מסך מקלדת כסף בנק מחיר שוק חנות קניון מסעדה מוזיאון ספרייה גן אוניברסיטה אדום כחול ירוק צהוב שחור לבן סגול ורוד כתום אפור זהב ברזל נחושת זכוכית פלסטיק נייר בד מלך מלכה נסיך נסיכה מלחמה שלום צבא נשק חרב מגן טירה".split(" ");
+  let pool = null;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  const sim = (i, j) => cosv(vec(i), vec(j));
+  const closest = (a, n) => pool.filter((j) => j !== a).map((j) => [j, sim(a, j)]).sort((x, y) => y[1] - x[1]).slice(0, n);
+  function newRound() {
+    pool = pool || GAME_WORDS.filter((w) => IDX.has(w)).map((w) => IDX.get(w));
+    $("gOut").textContent = ""; $("gOut").className = "msg"; G = null;
+    for (let tries = 0; tries < 40 && !G; tries++) {
+      const a = pick(pool), near = closest(a, 8).filter(([, s]) => s > 40);
+      if (GAME === "closer") {
+        if (!near.length) continue;
+        const [c1, s1] = pick(near);
+        const far = pool.filter((j) => j !== a && j !== c1 && sim(a, j) < s1 - 15);
+        if (!far.length) continue;
+        G = { kind: "closer", a, opts: shuffle([c1, pick(far)]), ans: c1 };
+        $("gQ").replaceChildren(...window.BTF.tn("K29", { word: Object.assign(el("b", null, W[a]), { lang: "he" }) }));
+      } else {
+        const tight = near.filter(([, s]) => s > 55);
+        if (tight.length < 2) continue;
+        const two = shuffle(tight.map(([j]) => j)).slice(0, 2);
+        if (sim(two[0], two[1]) < 50) continue;
+        const three = [a, ...two];
+        const odd = pool.filter((j) => !three.includes(j) && three.every((x) => sim(x, j) < 12));
+        if (!odd.length) continue;
+        const opts = shuffle(three.concat([pick(odd)]));
+        const avg = opts.map((i) => opts.filter((j) => j !== i).reduce((s, j) => s + sim(i, j), 0) / 3);
+        G = { kind: "odd", opts, avg, ans: opts[avg.indexOf(Math.min(...avg))] };
+        $("gQ").textContent = t("K30");
+      }
+    }
+    const box = $("gOpts"); box.replaceChildren();
+    if (!G) return;
+    G.done = false;
+    G.opts.forEach((i, k) => { const b = el("button", null, W[i]); b.type = "button"; b.lang = "he"; b.onclick = () => answer(k); box.append(b); });
+  }
+  function answer(k) {
+    if (!G || G.done) return;
+    G.done = true; gN++;
+    const right = G.opts[k] === G.ans; if (right) gOk++;
+    const btns = [...$("gOpts").children];
+    btns.forEach((b, j) => {
+      b.disabled = true;
+      const val = G.kind === "closer" ? sim(G.a, G.opts[j]) : G.avg[j];
+      b.append(el("small", null, val.toFixed(2)));
+      if (G.opts[j] === G.ans) b.classList.add("good"); else if (j === k) b.classList.add("badc");
+    });
+    const out = $("gOut"); out.className = "msg";
+    out.textContent = (right ? t("K31") : t("K32")) + " " + (G.kind === "closer" ? t("K33", { word: W[G.a] }) : t("K34"));
+    $("gScore").textContent = t("K35", { ok: gOk, n: gN });
+  }
+  function setGame(kind) { GAME = kind; $("gCloser").setAttribute("aria-pressed", kind === "closer"); $("gOdd").setAttribute("aria-pressed", kind === "odd"); if (W) newRound(); }
+  $("gCloser").onclick = () => setGame("closer");
+  $("gOdd").onclick = () => setGame("odd");
+  $("gNext").onclick = () => { if (W) newRound(); };
 
   // ---------- PCA to 3D ----------
   function project(pts) {
@@ -484,6 +696,7 @@
   // ---------- UI ----------
   const go = () => { if (W) calculate($("expr").value); };
   $("form").onsubmit = (e) => { e.preventDefault(); go(); };
+  $("incl").onchange = go;
   EXAMPLES.forEach((x) => { const b = el("button", "chip", x); b.type = "button"; b.lang = "he"; b.onclick = () => { $("expr").value = x; go(); }; $("chips").append(b); });
   $("cmpForm").onsubmit = (e) => {
     e.preventDefault(); if (!W) return;
@@ -534,7 +747,7 @@
 
   loadModel().then(setupDays).then(() => {
     const start = decodeURIComponent(location.hash.slice(1)) || EXAMPLES[0];
-    $("expr").value = start; go(); requestAnimationFrame(frame);
+    $("expr").value = start; setAxes(AX_PRESETS[0]); go(); requestAnimationFrame(frame); newRound();
   }).catch(() => {
     $("results").replaceChildren(el("li", "loading", t("C20")));
   });
