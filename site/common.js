@@ -1,6 +1,17 @@
 // Shared helpers for the pages; also the theme switch and the offline/app support.
 (function () {
   "use strict";
+  // Shown inside another site's frame (a trick to make people click things unawares)? Break out to
+  // the real page, or hide the page when the frame doesn't allow that. GitHub Pages can't send the
+  // header that forbids framing, so the page does it itself.
+  if (window.top !== window.self) {
+    let sameSite = false;
+    try { sameSite = window.top.location.origin === window.location.origin; } catch (e) { /* another site */ }
+    if (!sameSite) {
+      document.documentElement.style.visibility = "hidden";   // browsers often refuse the break-out quietly
+      try { window.top.location.replace(window.self.location.href); } catch (e) { /* stays hidden */ }
+    }
+  }
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
