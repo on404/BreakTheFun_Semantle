@@ -1,8 +1,11 @@
 # BreakTheFun · Semantle
 
 Cracks the daily word of [Hebrew Semantle](https://semantle.ishefi.com/) automatically and
-publishes it on a small website (GitHub Pages), every day at 00:01 UTC, when the game switches
-to a new word (02:01 in Israel in winter, 03:01 in summer).
+publishes it on a small website (GitHub Pages), every night at 00:01 Israel time.
+
+The site's code switches to a new word at 00:00 UTC (02:00/03:00 in Israel), so the job also runs
+at 00:01 UTC. Each run reads the puzzle number on the game's home page first and exits straight
+away if that puzzle is already solved, so the extra runs cost nothing.
 
 ## How it works
 
@@ -17,16 +20,25 @@ to a new word (02:01 in Israel in winter, 03:01 in summer).
 - It sends guesses in bursts, exactly as fast as the game's rate limit allows
   (10 requests per 20 s per IP), never faster.
 - `.github/workflows/daily.yml` runs it on a schedule, saves the result in
-  `site/data/answers.json` and publishes `site/` to GitHub Pages.
+  `site/data/answers.json`, and publishes the site (`build_site.py` adds the latest puzzle
+  number and a `sitemap.xml`) to GitHub Pages.
 
 ## Setup (once)
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 2. **Settings → Actions → General → Workflow permissions: Read and write permissions.**
-3. To run it right away instead of waiting for midnight UTC:
+3. To run it right away instead of waiting for midnight:
    **Actions → Crack today's word → Run workflow**.
 
 The site is then at `https://on404.github.io/BreakTheFun_Semantle/`.
+
+### Getting it on Google
+
+1. Open [Google Search Console](https://search.google.com/search-console), add a
+   **URL prefix** property: `https://on404.github.io/BreakTheFun_Semantle/`.
+2. Verify with the **HTML file** method: put the `google….html` file Google gives you into
+   `site/`, commit, and wait for the next run (or run the workflow by hand).
+3. In **Sitemaps**, submit `sitemap.xml`. Then **URL inspection → Request indexing**.
 
 ## Run it yourself
 

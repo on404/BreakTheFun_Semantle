@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BreakTheFun · Hebrew Semantle, solved daily</title>
-<meta name="description" content="Today's Hebrew Semantle word, cracked automatically every day at 00:01 UTC.">
+<title>סמנטעל: התשובה של היום | Hebrew Semantle answer today · BreakTheFun</title>
+<meta name="description" content="התשובה לסמנטעל של היום, נפתרת אוטומטית כל לילה בחצות. Today's Hebrew Semantle (סמנטעל) answer, solved automatically every night. Latest: puzzle #{{PUZZLE}}.">
+<link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://on404.github.io/BreakTheFun_Semantle/">
+<meta property="og:title" content="סמנטעל: התשובה של היום">
+<meta property="og:description" content="Hebrew Semantle, solved automatically every night at 00:01 Israel time. Spoiler-free until you click.">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebSite", "name": "BreakTheFun · סמנטעל",
+ "alternateName": ["Hebrew Semantle answer", "סמנטעל תשובה"],
+ "url": "https://on404.github.io/BreakTheFun_Semantle/", "inLanguage": ["he", "en"],
+ "dateModified": "{{UPDATED}}"}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;800&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -21,6 +34,8 @@
   .wrap { max-width: 860px; margin: 0 auto; padding: 40px 22px 80px; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
            border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+  h1.he { font: 800 clamp(30px, 6vw, 46px)/1.15 var(--serif); margin: 28px 0 6px; text-align: right; }
+  .intro { color: var(--dim); margin: 0; text-align: right; }
   .brand { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
   .brand b { color: var(--hot); font-weight: 600; }
   .tag { color: var(--dim); font-size: 13px; }
@@ -81,8 +96,11 @@
 <div class="wrap">
   <header>
     <div class="brand">Break<b>The</b>Fun · Semantle</div>
-    <div class="tag">Hebrew Semantle, cracked automatically at 00:01 UTC every day</div>
+    <div class="tag">Hebrew Semantle, cracked automatically every night at 00:01 Israel time</div>
   </header>
+  <h1 class="he" lang="he" dir="rtl">סמנטעל: התשובה של היום</h1>
+  <p class="intro" lang="he" dir="rtl">המילה הסודית של סמנטעל נפתרת כאן אוטומטית בכל לילה. המילה מוסתרת עד שלוחצים עליה, כך שאפשר להיכנס בלי לקבל ספוילר.</p>
+  <noscript><p class="intro">Latest solved: puzzle #{{PUZZLE}} ({{DATE}}). Turn on JavaScript to reveal the word.</p></noscript>
 
   <section id="today" class="today hidden" aria-live="polite">
     <div class="meta" id="meta">Loading…</div>
@@ -120,10 +138,16 @@
     return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   }
 
-  function nextRun() {           // next 00:01 UTC
-    const n = new Date(); const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 0, 1));
-    if (t <= n) t.setUTCDate(t.getUTCDate() + 1);
-    return t;
+  const IL = "Asia/Jerusalem";
+  function dateIn(tz) {         // YYYY-MM-DD in a time zone
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+  function msToNextRun() {      // until the next 00:01 Israel time
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: IL, hour12: false,
+      hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const since = ((+p.hour % 24) * 3600 + +p.minute * 60 + +p.second) * 1000;
+    let ms = 60000 - since; if (ms <= 0) ms += 86400000;
+    return ms;
   }
 
   function stat(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
@@ -133,13 +157,13 @@
     meta.replaceChildren(); body.replaceChildren();
     if (!entry) {
       box.classList.remove("hidden");
-      meta.append(el("span", null, fmtDate(todayUTC())));
+      meta.append(el("span", null, fmtDate(dateIn(IL))));
       const p = el("div", "pending");
       const big = el("div", "big", "--:--:--");
       p.append(el("div", "tag", "Today's word hasn't been cracked yet. Next attempt in"), big);
       body.append(p);
       const tick = () => {
-        const ms = nextRun() - new Date();
+        const ms = msToNextRun();
         const h = Math.floor(ms / 3.6e6), m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
         big.textContent = [h, m, s].map((x) => String(x).padStart(2, "0")).join(":");
       };
@@ -221,7 +245,9 @@
     .catch(() => [])
     .then((data) => {
       const list = Array.isArray(data) ? data.slice().sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
-      const today = list.find((e) => e.date === todayUTC());
+      // the game's day: by its own puzzle date, which may lag Israel's date by a couple of hours
+      const now = new Set([todayUTC(), dateIn(IL)]);
+      const today = list.find((e) => now.has(e.date));
       renderToday(today);
       renderArchive(list.filter((e) => e !== today));
     });
