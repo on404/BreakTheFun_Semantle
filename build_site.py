@@ -168,7 +168,7 @@ def main() -> None:
     for e in solved[:30]:
         when = dt.datetime.fromisoformat((e.get("solved_at") or e["date"] + "T00:00:00Z").replace("Z", "+00:00"))
         n = e.get("guesses")
-        title = f"סמנטעל #{e.get('puzzle')}: " + (f"פוצח ב-{n} ניחושים" if n else "המילה מחכה לכם באתר")
+        title = f"סמנטעל #{e.get('puzzle')}: " + (f"פוצח ב־{n} ניחושים" if n else "המילה מחכה לכם באתר")
         items.append(
             "  <item>\n"
             f"   <title>{escape(title)}</title>\n"

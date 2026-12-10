@@ -37,8 +37,8 @@ def main(status_path: str, answers_path: str) -> None:
         return
     with open(answers_path, encoding="utf-8") as f:
         entry = next(e for e in json.load(f) if e.get("date") == status.get("date"))
-    text = (f"🔓 <b>סמנטעל #{entry['puzzle']}</b> פוצח ב-{entry['guesses']} ניחושים\n"
-            f"המילה של היום: <tg-spoiler>{escape(entry['word'])}</tg-spoiler>\n"
+    text = (f"🔓 <b>סמנטעל #{entry['puzzle']}</b> פוצח ב־{entry['guesses']} ניחושים\n"
+            f"המילה היומית: <tg-spoiler>{escape(entry['word'])}</tg-spoiler>\n"
             f"{SITE_URL}")
     data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
                                    "disable_web_page_preview": "true"}).encode()
