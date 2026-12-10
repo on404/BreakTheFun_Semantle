@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreakTheFun · Hebrew Semantle, solved daily</title>
+<meta name="description" content="Today's Hebrew Semantle word, cracked automatically every day at 00:01 UTC.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;800&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1012; --panel: #17181b; --line: #2a2c31; --ink: #ece9e2; --dim: #8b8a86;
+    --hot: #ff5a36; --warm: #f2b134; --cool: #4f7cff; --ok: #3ccf8e;
+    --serif: "Frank Ruhl Libre", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sans: Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+  a { color: var(--ink); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 22px 80px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+           border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+  .brand { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .brand b { color: var(--hot); font-weight: 600; }
+  .tag { color: var(--dim); font-size: 13px; }
+
+  .today { margin: 34px 0 10px; padding: 30px; background: var(--panel); border: 1px solid var(--line);
+           border-radius: 14px; position: relative; overflow: hidden; }
+  .today::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+                   background: linear-gradient(90deg, var(--cool), var(--warm), var(--hot)); }
+  .meta { display: flex; gap: 18px; flex-wrap: wrap; font: 13px var(--mono); color: var(--dim); }
+  .meta strong { color: var(--ink); font-weight: 600; }
+  .word { font: 800 clamp(56px, 13vw, 120px)/1.05 var(--serif); margin: 18px 0 8px; direction: rtl;
+          text-align: center; transition: filter .45s, opacity .45s; user-select: none; }
+  .hidden .word { filter: blur(22px); opacity: .7; }
+  .revealbar { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+  button { font: 600 14px var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 999px;
+           padding: 11px 22px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat .k { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .stat .v { font: 600 22px var(--mono); margin-top: 2px; }
+  .pending { text-align: center; padding: 26px 0 8px; }
+  .pending .big { font: 600 clamp(36px, 8vw, 64px) var(--mono); letter-spacing: .02em; }
+
+  h2 { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+       margin: 44px 0 14px; }
+  .path { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .path li { display: grid; grid-template-columns: 28px 1fr 64px 92px; align-items: center; gap: 12px;
+             font: 14px var(--mono); }
+  .path .n { color: var(--dim); text-align: right; }
+  .path .w { direction: rtl; text-align: right; font: 500 18px var(--serif); position: relative; padding: 2px 8px; }
+  .path .w::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct); border-radius: 4px;
+                     background: var(--barc); opacity: .22; }
+  .path .s { text-align: right; }
+  .path .r { color: var(--dim); font-size: 12px; }
+  .hidden .path .w.final { filter: blur(8px); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-weight: 400; }
+  td.mono { font-family: var(--mono); }
+  td .aw { font: 500 19px var(--serif); direction: rtl; display: inline-block; cursor: pointer; filter: blur(7px);
+           transition: filter .3s; }
+  td .aw.shown { filter: none; cursor: default; }
+  .empty { color: var(--dim); padding: 18px 0; }
+
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  footer p { margin: 6px 0; }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .path li { grid-template-columns: 22px 1fr 56px; }
+    .path .r { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Break<b>The</b>Fun · Semantle</div>
+    <div class="tag">Hebrew Semantle, cracked automatically at 00:01 UTC every day</div>
+  </header>
+
+  <section id="today" class="today hidden" aria-live="polite">
+    <div class="meta" id="meta">Loading…</div>
+    <div id="body"></div>
+  </section>
+
+  <section id="pathSec" hidden>
+    <h2>How it got there</h2>
+    <ol class="path" id="path"></ol>
+  </section>
+
+  <section>
+    <h2>Archive</h2>
+    <div id="archive"><div class="empty">Loading…</div></div>
+  </section>
+
+  <footer>
+    <p>The solver reads the scores the game returns, compares them with a public twin of the game's
+       word2vec model, and picks each next guess to narrow the possibilities as fast as possible.</p>
+    <p>Unofficial. <a href="https://semantle.ishefi.com/">Hebrew Semantle</a> is by ishefi; the word model recipe is
+       <a href="https://github.com/Iddoyadlin/hebrew-w2v">hebrew-w2v</a> by Iddo Yadlin.
+       Source: <a href="https://github.com/on404/BreakTheFun_Semantle">on404/BreakTheFun_Semantle</a>.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const todayUTC = () => new Date().toISOString().slice(0, 10);
+
+  function fmtDate(iso) {
+    const d = new Date(iso + "T00:00:00Z");
+    return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  }
+
+  function nextRun() {           // next 00:01 UTC
+    const n = new Date(); const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 0, 1));
+    if (t <= n) t.setUTCDate(t.getUTCDate() + 1);
+    return t;
+  }
+
+  function stat(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
+
+  function renderToday(entry) {
+    const box = $("today"), meta = $("meta"), body = $("body");
+    meta.replaceChildren(); body.replaceChildren();
+    if (!entry) {
+      box.classList.remove("hidden");
+      meta.append(el("span", null, fmtDate(todayUTC())));
+      const p = el("div", "pending");
+      const big = el("div", "big", "--:--:--");
+      p.append(el("div", "tag", "Today's word hasn't been cracked yet. Next attempt in"), big);
+      body.append(p);
+      const tick = () => {
+        const ms = nextRun() - new Date();
+        const h = Math.floor(ms / 3.6e6), m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+        big.textContent = [h, m, s].map((x) => String(x).padStart(2, "0")).join(":");
+      };
+      tick(); setInterval(tick, 1000);
+      return;
+    }
+    const m1 = el("span"); m1.append("Puzzle ", el("strong", null, entry.puzzle != null ? "#" + entry.puzzle : "?"));
+    meta.append(m1, el("span", null, fmtDate(entry.date)));
+    if (entry.solved_at) meta.append(el("span", null, "solved " + entry.solved_at.slice(11, 16) + " UTC"));
+
+    if (!entry.word) {
+      box.classList.remove("hidden");
+      body.append(el("div", "pending tag", "Not cracked yet today. The solver will try again soon."));
+      return;
+    }
+    const w = el("div", "word", entry.word);
+    w.lang = "he"; w.setAttribute("aria-hidden", "true");
+    const bar = el("div", "revealbar");
+    const btn = el("button", null, "Reveal the word");
+    btn.onclick = () => {
+      const hidden = box.classList.toggle("hidden");
+      $("pathSec").classList.toggle("hidden", hidden);
+      w.setAttribute("aria-hidden", hidden ? "true" : "false");
+      btn.textContent = hidden ? "Reveal the word" : "Hide it again";
+    };
+    bar.append(btn);
+    const stats = el("div", "stats");
+    const h = entry.hints || {};
+    stats.append(stat("Guesses", entry.guesses ?? "–"),
+                 stat("Closest word", h.closest1 ?? "–"),
+                 stat("1000th closest", h.closest1000 ?? "–"));
+    body.append(w, bar, stats);
+    renderPath(entry);
+  }
+
+  function renderPath(entry) {
+    const ol = $("path"); ol.replaceChildren();
+    (entry.path || []).forEach(([word, score, rank], i) => {
+      const li = el("li");
+      const final = score >= 99.99;
+      const wEl = el("span", "w" + (final ? " final" : ""), word);
+      wEl.lang = "he";
+      const pct = Math.max(0, Math.min(100, score));
+      wEl.style.setProperty("--pct", pct + "%");
+      wEl.style.setProperty("--barc", final ? "var(--ok)" : score > 50 ? "var(--hot)" : score > 25 ? "var(--warm)" : "var(--cool)");
+      li.append(el("span", "n", i + 1), wEl, el("span", "s", Number(score).toFixed(2)),
+                el("span", "r", rank > 0 ? rank + "/1000" : ""));
+      ol.append(li);
+    });
+    $("pathSec").hidden = !(entry.path || []).length;
+    $("pathSec").classList.add("hidden");
+  }
+
+  function renderArchive(entries) {
+    const box = $("archive"); box.replaceChildren();
+    if (!entries.length) { box.append(el("div", "empty", "Nothing here yet: the first day will appear after the next run.")); return; }
+    const t = el("table"), head = el("tr");
+    ["Date", "Puzzle", "Guesses", "Word (click to show)"].forEach((h) => head.append(el("th", null, h)));
+    t.append(head);
+    entries.forEach((e) => {
+      const tr = el("tr");
+      const wc = el("td");
+      if (e.word) {
+        const s = el("span", "aw", e.word); s.lang = "he"; s.title = "Click to show";
+        s.onclick = () => s.classList.add("shown"); wc.append(s);
+      } else wc.append(el("span", "tag", "not cracked"));
+      tr.append(el("td", null, fmtDate(e.date)), el("td", "mono", e.puzzle != null ? "#" + e.puzzle : "–"),
+                el("td", "mono", e.guesses ?? "–"), wc);
+      t.append(tr);
+    });
+    box.append(t);
+  }
+
+  // .hidden on the path section hides it until the word is revealed
+  const st = document.createElement("style"); st.textContent = "#pathSec.hidden{display:none}"; document.head.append(st);
+
+  fetch("data/answers.json", { cache: "no-store" })
+    .then((r) => r.ok ? r.json() : [])
+    .catch(() => [])
+    .then((data) => {
+      const list = Array.isArray(data) ? data.slice().sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
+      const today = list.find((e) => e.date === todayUTC());
+      renderToday(today);
+      renderArchive(list.filter((e) => e !== today));
+    });
+})();
+</script>
+</body>
+</html>
