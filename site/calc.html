@@ -117,6 +117,9 @@
   .tries td.w { direction: rtl; text-align: right; font: 500 17px var(--serif); }
   .tries tr.best td { background: color-mix(in srgb, var(--warm) 8%, transparent); }
   .vs .src { font: 11px var(--mono); color: var(--dim); }
+  .vs > * { min-width: 0; }
+  .vs select { max-width: 100%; min-width: 0; }
+  @media (max-width: 480px) { .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; } .chip { flex: none; } .vs .score { font-size: 26px; } }
   @media (max-width: 560px) { .legend { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px 26px; } .vs { grid-template-columns: 1fr; } .vs .side { flex-direction: row; flex-wrap: wrap; align-items: center; } .vs .side select { max-width: 100%; } }
   @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .stage canvas { height: 340px; } .cmp { grid-template-columns: 1fr 1fr; } .cmp button { grid-column: span 2; } }
 </style>
