@@ -46,6 +46,7 @@
       <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     </div>
   </header>
+  <main>
   <div class="status" id="status" hidden></div>
 
   <h1 class="he" data-i18n="P1">סמנטעל: התשובה של היום</h1>
@@ -67,6 +68,7 @@
     <div id="archive"><div class="empty" data-i18n="H7">Loading…</div></div>
   </section>
 
+  </main>
   <footer>
     <p data-i18n="H44"></p>
     <p data-i18n-html="H45"></p>
@@ -110,7 +112,7 @@
         const v = el("span", "hv" + (s.long ? " long" : ""), s.value); if (s.he) { v.lang = "he"; v.dir = "rtl"; }
         li.className = s.long ? "long" : "";
         li.append(el("span", "hl", s.label), v);
-        if (s.src) { const a = el("a", "hn", t("CL_src")); a.href = s.src; a.target = "_blank"; a.rel = "noopener"; li.append(a); }
+        if (s.src && /^https:\/\/he\.(wiktionary|wikipedia)\.org\//.test(s.src)) { const a = el("a", "hn", t("CL_src")); a.href = s.src; a.target = "_blank"; a.rel = "noopener"; li.append(a); }
         list.append(li);
       });
       btn.hidden = shown >= steps.length;
@@ -250,7 +252,11 @@
     box.hidden = false;
   }
 
-  Promise.all([loadJSON("data/answers.json", []), loadJSON("data/status.json", null)]).then(([data, st]) => {
+  Promise.all([loadJSON("data/answers.json", null), loadJSON("data/status.json", null)]).then(([data, st]) => {
+    if (!Array.isArray(data)) {      // the data did not load: say so instead of "not cracked yet"
+      $("today").classList.remove("hidden"); $("meta").replaceChildren(); $("body").replaceChildren(el("div", "pending tag", t("E1")));
+      $("archive").replaceChildren(el("div", "empty", t("E1"))); renderStatus(st); return;
+    }
     const list = Array.isArray(data) ? data.slice().sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
     // the game's day: by its own puzzle date, which may lag Israel's date by a couple of hours
     const now = new Set([todayUTC(), dateIn(IL)]);

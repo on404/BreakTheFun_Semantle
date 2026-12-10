@@ -97,7 +97,7 @@
   function friendGame() {
     const foot = document.querySelector("footer");
     if (!foot || document.getElementById("friendBtn")) return;
-    const sec = el("section", "friend");
+    const sec = el("aside", "friend"); sec.setAttribute("aria-label", t("F1"));
     const txt = el("div"); txt.append(el("p", null, t("F2")));
     const open = el("button", null, t("F1")); open.type = "button"; open.id = "friendBtn";
     sec.append(txt, open);
