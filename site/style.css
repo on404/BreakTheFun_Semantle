@@ -127,3 +127,14 @@ svg { direction: ltr; }
 [dir="rtl"] h2, [dir="rtl"] th, [dir="rtl"] .stat .k, [dir="rtl"] .vs .k, [dir="rtl"] .brand + nav, [dir="rtl"] .hintlist .hl {
   letter-spacing: 0; font-family: var(--sans); }
 [dir="rtl"] h2 { font-size: 13px; }
+/* small phones */
+#archive, #table, #tries { overflow-x: auto; }
+@media (max-width: 420px) {
+  .wrap { padding: 24px 14px 60px; }
+  nav { gap: 10px 12px; flex-wrap: wrap; font-size: 13px; }
+  header { gap: 10px; }
+  th, td { padding: 8px 5px; font-size: 13px; }
+  th { font-size: 10px; letter-spacing: .02em; }
+  .today { padding: 20px 16px; }
+  .stat .v { font-size: 19px; }
+}
