@@ -1,8 +1,8 @@
 {
-  "extName": {
+  "extensionName": {
     "message": "BreakTheFun · Semantle calculator"
   },
-  "extDescription": {
+  "extensionDescription": {
     "message": "Word vector calculator for Hebrew Semantle: score and rank against today's word without spoiling it, nearest words, and word math."
   },
   "actionTitle": {

@@ -7,6 +7,13 @@
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="description" content="How many guesses the automatic Hebrew Semantle (סמנטעל) solver needs each day, and how closely its word model matches the game's.">
 <link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/stats.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="סמנטעל: המספרים והפאדיחות (סטטיסטיקה) · BreakTheFun">
+<meta property="og:description" content="How many guesses the automatic Hebrew Semantle (סמנטעל) solver needs each day, and how closely its word model matches the game's.">
+<meta property="og:image" content="https://on404.github.io/BreakTheFun_Semantle/icons/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1012">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
@@ -85,6 +92,7 @@
 
   </main>
   <footer>
+    <p><a href="privacy.html" data-i18n="PV0">Privacy</a></p>
     <p data-i18n-html="S23"></p>
   </footer>
 </div>
@@ -98,7 +106,8 @@
   applyI18n();
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  const short = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
+  const SHORT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
+  const short = (iso) => SHORT.format(new Date(iso + "T00:00:00Z"));
 
   function tile(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
 
@@ -148,10 +157,10 @@
     pts.forEach((r, i) => {
       const hit = svgEl("rect", { class: "hit", x: L + bw * i, y: T, width: bw, height: y(0) - T });
       const show = () => {
+        const rect = svg.getBoundingClientRect(), box = sec.getBoundingClientRect(), s = rect.width / W;   // read layout once, then write
         tip.textContent = `${fmtDate(r.date)} · #${r.puzzle}: ${opts.fmt(r[key])}`;
-        const rect = svg.getBoundingClientRect(), s = rect.width / W;
-        tip.style.left = (x(i) * s + svg.getBoundingClientRect().left - sec.getBoundingClientRect().left) + "px";
-        tip.style.top = (y(r[key]) * s + rect.top - sec.getBoundingClientRect().top) + "px";
+        tip.style.left = (x(i) * s + rect.left - box.left) + "px";
+        tip.style.top = (y(r[key]) * s + rect.top - box.top) + "px";
         tip.classList.add("on");
         if (kind === "line") { cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", .6); }
       };

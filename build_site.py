@@ -114,14 +114,15 @@ def he_date(iso: str) -> str:            # like the page's own Hebrew date: "י�
     return f"{HE_DAYS[d.weekday()]}, {d.day} ב{HE_MONTHS[d.month - 1]} {d.year}"
 
 
-def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> None:
+def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> list:
     """Put the Hebrew texts and the day's puzzle details into the pages themselves, so a visitor
     (or a search engine) sees real content before any script runs, and nothing jumps when it does.
     Never the word itself, the hints or the guesses: those stay behind a click."""
     from html import escape as esc
     T = he_texts(out_dir)
+    made = []
     tr = lambda k, **p: re.sub(r"\{(\w+)\}", lambda m: str(p.get(m.group(1), m.group(0))), T.get(k, k))
-    for name in ("index.html", "calc.html", "stats.html"):
+    for name in ("index.html", "calc.html", "stats.html", "privacy.html"):
         path = os.path.join(out_dir, name)
         page = open(path, encoding="utf-8").read()
         # text of elements marked data-i18n="KEY" (only plain-text elements)
@@ -140,15 +141,52 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> No
         page = page.replace('<button class="lang" id="langBtn" type="button">EN</button>',
                             f'<button class="lang" id="langBtn" type="button" lang="en">{esc(T.get("LANG", "English"))}</button>')
         if name == "index.html":
-            page = prerender_home(page, answers, status, now, tr, esc)
+            base = page
+            page = prerender_home(base, answers, status, now, tr, esc)
+            for e in answers:                 # one page per solved puzzle: puzzle-1754.html
+                if e.get("word") and e.get("puzzle") is not None and e.get("date"):
+                    pp = puzzle_page(base, e, tr, esc)
+                    pp = prerender_home(pp, answers, status, now, tr, esc, focus=e)
+                    open(os.path.join(out_dir, f"puzzle-{e['puzzle']}.html"), "w", encoding="utf-8").write(pp)
+                    made.append((e["puzzle"], e["date"]))
         open(path, "w", encoding="utf-8").write(page)
+    return made
 
 
-def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr, esc) -> str:
+def puzzle_page(base: str, e: dict, tr, esc) -> str:
+    """The home page, made into one puzzle's own page: its number and date in the title, heading,
+    description and structured data, so a search for that day's hints finds it. Never the word."""
+    n, iso, he = e["puzzle"], e["date"], he_date(e["date"])
+    url = f"{SITE_URL}puzzle-{n}.html"
+    title = tr("T5", n=n, date=he)
+    p = re.sub(r"<title>.*?</title>", lambda m: f"<title>{esc(title)}</title>", base, count=1)
+    desc = (f"רמזים הדרגתיים לחידת סמנטעל #{n} ({he}), מהעדין לחושפני, והתשובה מוסתרת עד שתלחצו. "
+            f"Hints and the hidden answer for Hebrew Semantle puzzle #{n} ({iso}).")
+    p = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{esc(desc)}">', p, count=1)
+    p = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">', p, count=1)
+    p = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{url}">', p, count=1)
+    p = re.sub(r'<meta property="og:title" content="[^"]*">', lambda m: f'<meta property="og:title" content="{esc(title)}">', p, count=1)
+    p = re.sub(r'<meta property="og:description" content="[^"]*">', lambda m: f'<meta property="og:description" content="{esc(desc)}">', p, count=1)
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "BreakTheFun · סמנטעל", "item": SITE_URL},
+        {"@type": "ListItem", "position": 2, "name": f"סמנטעל #{n}", "item": url}]}
+    p = re.sub(r'<script type="application/ld\+json">.*?</script>',
+               lambda m: '<script type="application/ld+json">' + json.dumps(crumbs, ensure_ascii=False) + "</script>", p, count=1, flags=re.S)
+    p = p.replace('<body data-title="T1">', f'<body data-title="T5" data-n="{n}" data-date="{iso}" data-puzzle="{n}">', 1)
+    p = re.sub(r'<h1 class="he" data-i18n="P1">[^<]*</h1>',
+               f'<h1 class="he" data-i18n="P6" data-n="{n}">{esc(tr("P6", n=n))}</h1>', p, count=1)
+    p = re.sub(r'<p class="intro" data-i18n="P2">[^<]*</p>',
+               lambda m: f'<p class="intro" data-i18n="P7" data-n="{n}" data-date="{iso}">{esc(tr("P7", n=n, date=he))}</p>', p, count=1)
+    p = re.sub(r'(<p class="intro nojs"[^>]*>)[^<]*(</p>)', lambda m: m.group(1) + f"חידה #{n} ({he}). הפעילו JavaScript כדי לראות רמזים ואת המילה." + m.group(2), p, count=1)
+    p = p.replace('<a href="./" aria-current="page">', '<a href="./">', 1)
+    return p
+
+
+def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr, esc, focus: dict = None) -> str:
     il = now.astimezone(ZoneInfo("Asia/Jerusalem")).date().isoformat()
     days = {now.astimezone(dt.timezone.utc).date().isoformat(), il}
     entries = sorted((e for e in answers if e.get("date")), key=lambda e: e["date"], reverse=True)
-    today = next((e for e in entries if e["date"] in days), None)
+    today = focus if focus is not None else next((e for e in entries if e["date"] in days), None)
     # last run line
     if status and status.get("outcome") and status.get("checked_at"):
         when = dt.datetime.fromisoformat(status["checked_at"].replace("Z", "+00:00"))
@@ -166,9 +204,9 @@ def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr,
         n = len(today.get("clues") or []) + 2
         tiles = "".join(f'<span class="tile" style="--i:{i}" aria-hidden="true"><span class="front"></span><span class="back">?</span></span>' for i in range(4))
         body = (f'<div class="word" lang="he"><div class="tiles-row" style="--n:4">{tiles}</div><span class="sr">{esc(tr("U1"))}</span></div>'
-                f'<div class="revealbar"><button>{esc(tr("H10"))}</button><button class="ghost">{esc(tr("H12"))}</button></div>'
+                f'<div class="revealbar"><button class="ghost">{esc(tr("H10"))}</button><button class="ghost">{esc(tr("H12"))}</button></div>'
                 f'<div class="hints"><div class="hinthead"><b>{esc(tr("U2"))}</b><div class="dots" aria-hidden="true">{"<i></i>" * n}</div></div>'
-                f'<ol class="hintlist"></ol><button class="ghost">{esc(tr("H13", n=n))}</button></div>')
+                f'<ol class="hintlist"></ol><button>{esc(tr("H13", n=n))}</button></div>')
     else:
         meta = f'<span>{he_date(il)}</span>'
         body = f'<div class="pending"><div class="tag">{esc(tr("H34"))}</div><div class="big">--:--:--</div></div>'
@@ -181,7 +219,9 @@ def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr,
             continue
         cell = (f'<span class="aw" role="button" tabindex="0" aria-label="{esc(tr("H28"))}">•••••</span>' if e.get("word")
                 else f'<span class="tag">{esc(tr("H32"))}</span>')
-        rows.append(f'<tr id="{e.get("puzzle")}"><td>{he_date(e["date"])}</td><td class="mono">#{e.get("puzzle")}</td>'
+        day = (f'<a href="puzzle-{e.get("puzzle")}.html">{he_date(e["date"])}</a>' if e.get("word") and e.get("puzzle") is not None
+               else he_date(e["date"]))
+        rows.append(f'<tr id="{e.get("puzzle")}"><td>{day}</td><td class="mono">#{e.get("puzzle")}</td>'
                     f'<td class="mono">{e.get("guesses") if e.get("guesses") is not None else "–"}</td><td>{cell}</td></tr>')
     archive = f"<table>{''.join(rows)}</table>" if len(rows) > 1 else f'<div class="empty">{esc(tr("H33"))}</div>'
     page = re.sub(r'<div id="archive">.*?</div></div>', lambda m: f'<div id="archive">{archive}</div>', page, count=1, flags=re.S)
@@ -205,7 +245,7 @@ def version_assets(out_dir: str) -> str:
               if os.path.exists(os.path.join(out_dir, a))]
     ver = {a: h(a) for a in assets}
     model = h("model/words.txt", "model/vecs.bin") if os.path.exists(os.path.join(out_dir, "model", "vecs.bin")) else ""
-    pages = [p for p in ("index.html", "calc.html", "stats.html") if os.path.exists(os.path.join(out_dir, p))]
+    pages = [p for p in ("index.html", "calc.html", "stats.html", "privacy.html") if os.path.exists(os.path.join(out_dir, p))]
     for p in pages:
         path = os.path.join(out_dir, p)
         page = open(path, encoding="utf-8").read()
@@ -319,18 +359,18 @@ def main() -> None:
                 f"  <lastBuildDate>{format_datetime(now)}</lastBuildDate>\n"
                 + "\n".join(items) + "\n </channel>\n</rss>\n")
 
-    with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                f"  <url><loc>{SITE_URL}</loc><lastmod>{now.date().isoformat()}</lastmod>"
-                "<changefreq>daily</changefreq></url>\n"
-                f"  <url><loc>{SITE_URL}calc.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
-                "<changefreq>monthly</changefreq></url>\n"
-                f"  <url><loc>{SITE_URL}stats.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
-                "<changefreq>daily</changefreq></url>\n</urlset>\n")
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
-    prerender(args.out, records, status or {}, now)
+    pages = prerender(args.out, records, status or {}, now)
+    newest_day = max((d for _, d in pages), default=now.date().isoformat())
+    urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
+            (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]
+    urls += [(f"{SITE_URL}puzzle-{n}.html", d, "never") for n, d in sorted(pages, key=lambda x: x[1], reverse=True)]
+    with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for loc, mod, freq in urls:      # lastmod only where it is a real date (a wrong one is worse than none)
+            f.write(f"  <url><loc>{loc}</loc>" + (f"<lastmod>{mod}</lastmod>" if mod else "") + f"<changefreq>{freq}</changefreq></url>\n")
+        f.write("</urlset>\n")
     print("Offline cache:", version_assets(args.out))
     add_csp(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()

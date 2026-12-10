@@ -35,10 +35,26 @@
 
   // ---------- saved data (extension storage, falls back to nothing) ----------
   const store = {
-    get: (k) => new Promise((res) => { try { api.storage.local.get(k, (o) => res(o ? o[k] : undefined)); } catch (e) { res(undefined); } }),
-    set: (k, v) => { try { api.storage.local.set({ [k]: v }); } catch (e) { /* ignore */ } },
-    del: (k) => { try { api.storage.local.remove(k); } catch (e) { /* ignore */ } },
+    get: async (k) => { try { const o = await api.storage.local.get(k); return o ? o[k] : undefined; } catch (e) { return undefined; } },
+    set: async (k, v) => { try { await api.storage.local.set({ [k]: v }); } catch (e) { /* full or blocked: carry on */ } },
+    del: async (k) => { try { await api.storage.local.remove(k); } catch (e) { /* ignore */ } },
+    // keep the newest days only, so storage never fills up (each day is about 17 KB)
+    prune: async (newest) => {
+      try {
+        const all = await api.storage.local.get(null), old = [];
+        for (const k of Object.keys(all)) {
+          const m = /^(top|target|tries):(\d+)$/.exec(k);
+          if (m && +m[2] < newest - (m[1] === "tries" ? 60 : 14)) old.push(k);
+        }
+        if (old.length) await api.storage.local.remove(old);
+      } catch (e) { /* ignore */ }
+    },
   };
+  // a past day's files never change: a saved copy is used without asking the site again
+  async function savedOrSite(path, key) {
+    const saved = await store.get(key);
+    return saved !== undefined ? { data: saved, fresh: true } : fromSite(path, key);
+  }
   // fetch from the site; keep a copy, and use the copy when the site can't be reached
   async function fromSite(path, key) {
     try {
@@ -94,11 +110,11 @@
     let tv = null;
     if (IDX.has(entry.word)) tv = vec(IDX.get(entry.word));
     else {   // a newer word than the packed model: the site publishes its vector
-      const { data } = await fromSite(`model/target/${entry.puzzle}.json`, `target:${entry.puzzle}`);
+      const { data } = await savedOrSite(`model/target/${entry.puzzle}.json`, `target:${entry.puzzle}`);
       if (data && Array.isArray(data.q) && data.q.length) tv = Float32Array.from(data.q, (x) => x * data.s);
     }
     if (!tv || tv.length !== D) { $("vs").hidden = true; return; }
-    const { data: list0 } = await fromSite(`model/top/${entry.puzzle}.json`, `top:${entry.puzzle}`);
+    const { data: list0 } = await savedOrSite(`model/top/${entry.puzzle}.json`, `top:${entry.puzzle}`);
     const list = Array.isArray(list0) ? list0 : [];
     const top = new Map(); list.slice(0, 999).forEach(([w, sc], k) => top.set(w, [999 - k, sc]));
     const game = new Map();
@@ -161,7 +177,7 @@
     $("results").replaceChildren(); $("resNote").textContent = "";
     if (DAY) { $("vsScore").textContent = "–"; $("vsRank").textContent = ""; $("vsBar").style.width = "0"; }
   }
-  function calculate(text) {
+  function calculate(text, record = true) {
     const m = $("msg"); m.className = "msg"; m.textContent = "";
     const terms = parse(text);
     if (!terms.length) return fail(t("C17"));
@@ -190,12 +206,12 @@
       if (single && DAY.game.has(single)) { [score, rank] = DAY.game.get(single); fromGame = true; if (!rank) rank = rankOf(score, single); }
       else rank = rankOf(score, single);
       showScore(score, rank, fromGame);
-      addTry(terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s < 0 ? "−" : "") + w).join(""), score, rank);
+      if (record) addTry(terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s < 0 ? "−" : "") + w).join(""), score, rank);
     }
     const link = SITE + "calc.html#" + encodeURIComponent(text);
     $("fullLink").href = link; $("siteLink").href = link;
   }
-  const go = () => { if (W) calculate($("expr").value); };
+  const go = (record = true) => { if (W) calculate($("expr").value, record); };
   $("form").onsubmit = (e) => { e.preventDefault(); go(); };
   $("incl").onchange = go;
   $("revealBtn").onclick = () => { if (!DAY) return; revealed = !revealed; $("revealBtn").textContent = revealed ? t("C6") : t("C5"); go(); };
@@ -206,17 +222,33 @@
   });
 
   // ---------- start ----------
-  async function setupDays() {
-    const { data, fresh } = await fromSite("data/answers.json", "answers");
+  // Saved days show at once; the site is asked in the background and only waited for when today's
+  // puzzle isn't saved yet. (Started before the word model loads, so the two run side by side.)
+  const IL = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const NOW = new Set([new Date().toISOString().slice(0, 10), IL]);
+  const savedAnswers = store.get("answers");
+  const freshAnswers = fromSite("data/answers.json", "answers");
+  const hasToday = (d) => Array.isArray(d) && d.some((e) => e && NOW.has(e.date) && e.word);
+  function showDays(data, fresh) {
     DAYS = (Array.isArray(data) ? data : []).filter((e) => e && e.word && e.puzzle != null && e.date).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 60);
-    const sel = $("daySel"); sel.replaceChildren();
+    const sel = $("daySel"), keep = sel.value; sel.replaceChildren();
     DAYS.forEach((e) => { const o = el("option", null, `#${e.puzzle} · ${fmtDate(e.date)}`); o.value = e.puzzle; sel.append(o); });
-    const IL = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    const now = new Set([new Date().toISOString().slice(0, 10), IL]);
-    const today = DAYS.find((e) => now.has(e.date));
-    const pick = today || DAYS[0];
+    const today = DAYS.find((e) => NOW.has(e.date));
     $("dayNote").textContent = !fresh && DAYS.length ? t("B4") : !today && DAYS.length ? t("B3") : "";
     if (!DAYS.length) { $("msg").textContent = t("B4"); }
+    if (keep && DAYS.some((e) => String(e.puzzle) === keep)) sel.value = keep;
+    if (DAYS.length) store.prune(Math.max(...DAYS.map((e) => +e.puzzle)));
+    return today || DAYS[0];
+  }
+  async function setupDays() {
+    const saved = await savedAnswers;
+    let data = saved, fresh = true;
+    if (!hasToday(saved)) ({ data, fresh } = await freshAnswers);
+    else freshAnswers.then((r) => {           // refresh the list quietly (a later day, a fixed entry)
+      if (r.fresh && JSON.stringify(r.data) !== JSON.stringify(saved)) showDays(r.data, true);
+    });
+    const pick = showDays(data, fresh);
+    const sel = $("daySel");
     if (pick) sel.value = pick.puzzle;
     sel.onchange = async () => { await loadDay(DAYS.find((e) => String(e.puzzle) === sel.value)); go(); };
     await loadDay(pick);
@@ -230,6 +262,7 @@
   }
   loadModel().then(setupDays).then(startText).then((text) => {
     $("expr").value = text || "מלך - גבר + אישה";
-    go(); $("expr").focus(); $("expr").select();
+    go(Boolean(text));                        // the opening example is not one of your tries
+    $("expr").focus(); $("expr").select();
   }).catch(() => { $("results").replaceChildren(el("li", "loading", t("C20"))); });
 })();

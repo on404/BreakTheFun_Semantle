@@ -14,7 +14,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 - **Spoiler-free reveal:** Today's secret word stays blurred until you click to uncover it.
 - **Progressive hints:** Ordered from vague to specific—written meaning clues (part of speech, short description, dictionary definition, and a Wikipedia excerpt with the target word blanked out and source links attached), followed by letter count and the first letter.
 - **Solver trace (*How it got there*):** Every guess the solver made, alongside the game's exact score and rank.
-- **Archive & run status:** Browse past puzzles (marked `✓` once the game officially confirms them as yesterday's word) and check the last-run status line (cracked, waiting for a new puzzle, or failed).
+- **Archive & run status:** Browse past puzzles (marked `✓` once the game officially confirms them as yesterday's word) and check the last-run status line (cracked, waiting for a new puzzle, or failed). Each solved day also has its own page (`puzzle-N.html`) with its hints and a hidden answer.
 
 ### Score Calculator & Vector Sandbox
 - **Live scoring & word arithmetic:** Enter any word or vector expression (such as `מלך - גבר + אישה`) to check its score and rank against today's—or any past day's—hidden target.
@@ -27,7 +27,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 ### Browser Extension, Stats & Extras
 - **Cross-browser extension:** Available for Chrome, Edge, Brave, Opera, Firefox, and Safari (downloads on the calculator page). Opens the calculator in a toolbar popup with live score/rank against today's hidden word, nearest neighbors, word sums, per-puzzle guess history, and a right-click context menu to score any highlighted word on the web.
 - **Stats:** Track daily guess counts and measure how far the game's scores diverge from our public word model.
-- **Localization, PWA & feeds:** Full Hebrew (default, RTL) and English (LTR) UI, light/dark themes, responsive layout, offline PWA installation, an RSS feed, and optional Telegram posts for each new word.
+- **Localization, PWA & feeds:** Full Hebrew (default, RTL) and English (LTR) UI, light/dark themes, responsive layout, offline PWA installation, an RSS feed, and optional Telegram posts for each new word. The [privacy page](https://on404.github.io/BreakTheFun_Semantle/privacy.html) explains what the site and extension store (nothing leaves your browser).
 
 ## How the Solver Works
 
@@ -77,3 +77,7 @@ The first run downloads the word model (~72 MB) and precomputes nearest-neighbor
 - **Fonts:** Rubik and IBM Plex Mono (SIL Open Font License).
 
 *This project is unofficial and not affiliated with Hebrew Semantle.*
+
+## License
+
+[GPL-3.0](LICENSE)

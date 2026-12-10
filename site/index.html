@@ -11,9 +11,11 @@
 <meta property="og:url" content="https://on404.github.io/BreakTheFun_Semantle/">
 <meta property="og:title" content="סמנטעל: התשובה של היום">
 <meta property="og:description" content="Hebrew Semantle, solved automatically every night at 00:01 Israel time. Hints first, spoilers only when you click.">
-<meta property="og:image" content="https://on404.github.io/BreakTheFun_Semantle/icons/icon-512.png?v=2">
+<meta property="og:image" content="https://on404.github.io/BreakTheFun_Semantle/icons/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:locale" content="he_IL">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f1012">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
@@ -27,7 +29,8 @@
 <script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr";d.classList.add("js")})()</script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebSite", "name": "BreakTheFun · סמנטעל",
- "alternateName": ["Hebrew Semantle answer", "סמנטעל תשובה", "סמנטעל רמז", "סמנטעל פתרון"],
+ "alternateName": "BreakTheFun Semantle",
+ "description": "Unofficial companion for Hebrew Semantle (סמנטעל): daily hints, the hidden answer, an archive and a word-vector calculator.",
  "url": "https://on404.github.io/BreakTheFun_Semantle/", "inLanguage": ["he", "en"],
  "dateModified": "{{UPDATED}}"}
 </script>
@@ -76,6 +79,7 @@
       <a href="calc.html" data-i18n="H1">Calculator</a>
       <a href="stats.html" data-i18n="H2">Stats</a>
       <a href="https://github.com/on404/BreakTheFun_Semantle" data-i18n="H48">Source code</a>
+      <a href="privacy.html" data-i18n="PV0">Privacy</a>
     </nav>
     <p data-i18n="H44"></p>
     <p data-i18n="H46"></p>
@@ -111,7 +115,7 @@
     dots.setAttribute("aria-hidden", "true");
     head.append(el("b", null, t("U2")), dots);
     const list = el("ol", "hintlist"); list.id = "hints-" + entry.puzzle; list.setAttribute("aria-live", "polite");
-    const btn = el("button", "ghost", ""); btn.setAttribute("aria-controls", list.id);
+    const btn = el("button", "hintbtn", ""); btn.setAttribute("aria-controls", list.id);   // the main action: a hint before the answer
     const draw = () => {
       dots.replaceChildren(...steps.map((_, k) => el("i", k < shown ? "on" : null)));
       list.replaceChildren();
@@ -184,7 +188,7 @@
     lay(["", "", "", ""]);
     w.append(row, sr);
     const bar = el("div", "revealbar");
-    const btn = el("button", null, t("H10")); btn.setAttribute("aria-pressed", "false");
+    const btn = el("button", "ghost", t("H10")); btn.setAttribute("aria-pressed", "false");
     btn.onclick = () => {
       const hidden = !box.classList.contains("hidden");
       if (hidden) { box.classList.remove("revealed"); box.classList.add("hidden"); setTimeout(() => { if (box.classList.contains("hidden")) lay(["", "", "", ""]); }, 600); }
@@ -242,7 +246,11 @@
         if (e.confirmed === true) wc.append(el("span", "badge ok", e.missed ? t("H30") : t("H29")));
         if (e.confirmed === false) wc.append(el("span", "badge bad", t("H31", { word: e.site_word || "?" })));
       } else wc.append(el("span", "tag", t("H32")));
-      tr.append(el("td", null, fmtDate(e.date)), el("td", "mono", e.puzzle != null ? "#" + e.puzzle : "–"),
+      const dc = el("td");
+      if (e.word && e.puzzle != null) {                  // each solved day has its own page
+        const a = el("a", null, fmtDate(e.date)); a.href = `puzzle-${e.puzzle}.html`; dc.append(a);
+      } else dc.textContent = fmtDate(e.date);
+      tr.append(dc, el("td", "mono", e.puzzle != null ? "#" + e.puzzle : "–"),
                 el("td", "mono", e.guesses ?? "–"), wc);
       tbl.append(tr);
     });
@@ -270,7 +278,8 @@
     const list = Array.isArray(data) ? data.slice().sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
     // the game's day: by its own puzzle date, which may lag Israel's date by a couple of hours
     const now = new Set([todayUTC(), dateIn(IL)]);
-    const today = list.find((e) => now.has(e.date));
+    const own = document.body.dataset.puzzle;       // a puzzle's own page (puzzle-1754.html)
+    const today = own ? list.find((e) => String(e.puzzle) === own) : list.find((e) => now.has(e.date));
     renderToday(today);
     renderArchive(list.filter((e) => e !== today));
     renderStatus(st);

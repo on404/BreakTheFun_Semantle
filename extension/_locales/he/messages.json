@@ -1,8 +1,8 @@
 {
-  "extName": {
+  "extensionName": {
     "message": "BreakTheFun · מחשבון סמנטעל"
   },
-  "extDescription": {
+  "extensionDescription": {
     "message": "מחשבון וקטורי מילים לסמנטעל: בדיקת ציון ודירוג מול המילה היומית בלי לחשוף אותה, מילים קרובות וחשבון מילים."
   },
   "actionTitle": {
