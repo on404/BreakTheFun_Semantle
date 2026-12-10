@@ -1,7 +1,7 @@
 // Offline support. Pages and data: network first (always the newest word), cached copy when
 // offline. Fonts and icons: cache first (they never change).
-const CACHE = "btf-v1";
-const SHELL = ["./", "index.html", "stats.html", "style.css", "common.js", "fonts/fonts.css",
+const CACHE = "btf-v2";
+const SHELL = ["./", "index.html", "stats.html", "calc.html", "style.css", "common.js", "fonts/fonts.css",
                "manifest.webmanifest", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -14,7 +14,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  const stable = /\/(fonts|icons)\//.test(req.url);
+  const stable = /\/(fonts|icons|model)\//.test(req.url);  // the word model only changes with a new cache name
   if (stable) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res;

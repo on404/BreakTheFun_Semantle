@@ -14,10 +14,43 @@ import datetime as dt
 import json
 import os
 import shutil
+import struct
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
 SITE_URL = "https://on404.github.io/BreakTheFun_Semantle/"
+CALC_WORDS = 50000  # words in the calculator's in-browser model (the most common ones)
+
+
+def build_calc_model(out_dir: str, n_words: int = CALC_WORDS) -> bool:
+    """A small copy of the word model for the calculator page: the n most common words,
+    vectors compressed to 8 bits each (one scale per word). Files:
+      model/words.txt  one word per line, most common first
+      model/vecs.bin   header 'BTFV' uint32 n, uint32 dim, then n float32 scales, then n*dim int8
+    Uses the same model files as the solver (downloads them if missing)."""
+    import numpy as np
+    import semantle_solver as S
+
+    folder = os.path.dirname(os.path.abspath(S.__file__))
+    try:
+        import requests
+        words, vecs = S.load_site_model(folder, requests.Session())
+    except Exception as e:  # no network or model: the page says the calculator is unavailable
+        print(f"Calculator model not built: {e}")
+        return False
+    keep = [i for i, w in enumerate(words[: n_words * 2]) if S.base_word_bonus(w, {}, i) > -1][:n_words]
+    V = vecs[keep]
+    scale = np.abs(V).max(axis=1) / 127.0
+    Q = np.round(V / scale[:, None]).astype(np.int8)
+    os.makedirs(os.path.join(out_dir, "model"), exist_ok=True)
+    with open(os.path.join(out_dir, "model", "words.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(words[i] for i in keep))
+    with open(os.path.join(out_dir, "model", "vecs.bin"), "wb") as f:
+        f.write(b"BTFV" + struct.pack("<II", len(keep), V.shape[1]))
+        f.write(scale.astype("<f4").tobytes())
+        f.write(Q.tobytes())
+    print(f"Calculator model: {len(keep):,} words x {V.shape[1]} dims")
+    return True
 
 
 def main() -> None:
@@ -26,6 +59,7 @@ def main() -> None:
     ap.add_argument("out", nargs="?", default="_site")
     ap.add_argument("--status", help="status.json written by semantle_solver.py --status")
     ap.add_argument("--outcome", default="", help="the solve step's outcome in the workflow")
+    ap.add_argument("--no-calc-model", action="store_true", help="skip the calculator's word model")
     args = ap.parse_args()
 
     if os.path.exists(args.out):
@@ -93,8 +127,12 @@ def main() -> None:
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 f"  <url><loc>{SITE_URL}</loc><lastmod>{now.date().isoformat()}</lastmod>"
                 "<changefreq>daily</changefreq></url>\n"
+                f"  <url><loc>{SITE_URL}calc.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
+                "<changefreq>monthly</changefreq></url>\n"
                 f"  <url><loc>{SITE_URL}stats.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
                 "<changefreq>daily</changefreq></url>\n</urlset>\n")
+    if not args.no_calc_model:
+        build_calc_model(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "
           f"status: {(status or {}).get('outcome')}")

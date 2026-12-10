@@ -1,6 +1,7 @@
 # BreakTheFun · Semantle
 
 **🔓 Live site: https://on404.github.io/BreakTheFun_Semantle/**
+· [Vector calculator](https://on404.github.io/BreakTheFun_Semantle/calc.html)
 · [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html)
 · [RSS feed](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
 
@@ -34,6 +35,10 @@ away if that puzzle is already solved, so the extra runs cost nothing.
   number of letters, then the first letter. Hint progress is remembered per browser.
 - **Share** button (spoiler-free text), **archive** of past days, each marked
   "✓ confirmed" once the game's home page names it as yesterday's word.
+- **Vector calculator** (`calc.html`): add and subtract words (`מלך - גבר + אישה`), see the
+  nearest words with game-style scores and a rotatable 3D view of the vectors, or compare two
+  words. Runs in the browser on the 50,000 most common words of the same model (compressed to
+  8 bits per number, about 6 MB, built by `build_site.py`).
 - **Stats** page (`stats.html`): guesses per day and how far the game's scores are from our
   model; a sudden jump there would mean the game changed its model.
 - **Last run** line: whether the latest run cracked the word, found no new word yet, or failed.
