@@ -197,6 +197,9 @@ footer a { color: var(--ink); }
 /* numbers and charts read left-to-right in Hebrew too */
 .mono, .meta strong, .stat .v, .path .s, .path .r, .score, .xs-math, .xs-val { unicode-bidi: isolate; direction: ltr; }
 [dir="rtl"] td.mono, [dir="rtl"] .path .s { text-align: right; }
+/* table cells keep the page's direction: their rounded row ends and borders are set by start/end,
+   so a left-to-right cell would put them on the wrong side (numbers read fine either way) */
+td.mono { direction: inherit; unicode-bidi: normal; }
 svg { direction: ltr; }
 #archive, #table, #tries { overflow-x: auto; }
 
