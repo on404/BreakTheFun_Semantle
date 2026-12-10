@@ -1,5 +1,9 @@
 # BreakTheFun · Semantle
 
+**🔓 Live site: https://on404.github.io/BreakTheFun_Semantle/**
+· [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html)
+· [RSS feed](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
+
 Cracks the daily word of [Hebrew Semantle](https://semantle.ishefi.com/) automatically and
 publishes it on a small website (GitHub Pages), every night at 00:01 Israel time.
 
