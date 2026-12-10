@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחשבון וקטורים לסמנטעל | Hebrew word vector calculator · BreakTheFun</title>
-<meta name="description" content="מחשבון וקטורים של מילים בעברית לפי המודל של סמנטעל: מלך פחות גבר ועוד אישה, מילים קרובות וגרף תלת־ממדי. Hebrew word2vec calculator with a 3D view, using a twin of Semantle's model.">
+<meta name="description" content="איך סמנטעל מחשב את הציון? הסבר צעד אחר צעד עם המספרים האמיתיים: וקטורים, מכפלה סקלרית, קוסינוס וזווית. How Hebrew Semantle (סמנטעל) scores a guess, step by step with real word vectors, plus a word calculator and 3D view.">
 <link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/calc.html">
 <meta property="og:title" content="מחשבון וקטורים לסמנטעל">
 <meta property="og:description" content="Add and subtract Hebrew words, see the nearest words and a 3D view of the vectors.">
@@ -62,6 +62,58 @@
   .vs .side button { padding: 6px 12px; font-size: 12px; }
   .win { color: var(--ok); font-weight: 600; }
   .tries { width: 100%; }
+  /* step-by-step explanation */
+  .xs { display: grid; gap: 8px; }
+  .xs-lead { margin: 0 0 4px; color: var(--dim); }
+  .xs-he { font: 600 1.15em var(--serif); color: var(--ink); }
+  .xs-step { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
+  .xs-step h3 { margin: 0 0 6px; font: 600 16px var(--sans); display: flex; align-items: center; gap: 10px; }
+  .xs-num { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+            font: 600 12px var(--mono); color: var(--btn-ink); background: var(--ink); }
+  .xs-step p { margin: 6px 0; color: var(--dim); max-width: 72ch; }
+  .xs-row { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; margin: 6px 0; }
+  .xs-name { text-align: right; font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xs-name [lang=he] { font: 600 18px var(--serif); }
+  .xs-sign { font: 700 16px var(--mono); margin-right: 6px; }
+  .xs-sign.plus { color: var(--cool); } .xs-sign.minus { color: var(--hot); }
+  .xs-strip { display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; height: 26px; }
+  .xs-cell { border-radius: 2px; min-width: 0; }
+  .xs-cell.hl { outline: 2px solid var(--ink); outline-offset: 0; position: relative; z-index: 1; }
+  .xs-note { grid-column: 2; color: var(--dim); font: 12px var(--mono); }
+  .xs-readout { margin: 8px 0 0 142px; font: 13px var(--mono); color: var(--dim); min-height: 20px; white-space: pre-wrap; }
+  .xs-readout b { color: var(--ink); }
+  .xs-dim { color: var(--dim); font-size: 13px; }
+  .xs-eq { font: 15px var(--mono); color: var(--ink); }
+  .xs-score { font: 600 26px var(--mono); color: var(--ink); }
+  .xs-bars { display: grid; gap: 6px; max-width: 560px; margin: 8px 0; }
+  .xs-bar { display: grid; grid-template-columns: 110px 1fr 80px; gap: 10px; align-items: center; font-size: 13px; color: var(--dim); }
+  .xs-track { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .xs-track i { display: block; height: 100%; border-radius: 6px; }
+  .xs-track i.plus { background: var(--hot); } .xs-track i.minus { background: var(--cool); }
+  .xs-val { font: 13px var(--mono); color: var(--ink); text-align: right; }
+  .xs-angle { width: 100%; max-width: 340px; display: block; margin: 6px 0; }
+  .xs-angle line { stroke-width: 3; stroke-linecap: round; }
+  .xs-va { stroke: var(--ok); } .xs-vb { stroke: var(--warm); }
+  .xs-proj { stroke: var(--dim); stroke-width: 1.5 !important; stroke-dasharray: 4 4; }
+  .xs-arc { fill: none; stroke: var(--dim); stroke-width: 1.5; }
+  .xs-cosl { stroke: var(--ok) !important; stroke-width: 2 !important; opacity: .55; }
+  .xs-o { fill: var(--dim); }
+  .xs-t { fill: var(--dim); font: 12px var(--mono); }
+  .xs-tl { fill: var(--ink); font: 600 15px "Frank Ruhl Libre", serif; }
+  .xs-line { max-width: 100%; height: auto; display: block; margin: 6px 0; overflow: visible; }
+  .xs-axis { stroke: var(--line); stroke-width: 2; }
+  .xs-band { fill: color-mix(in srgb, var(--warm) 45%, transparent); }
+  .xs-target { fill: var(--warm); }
+  .xs-you { stroke: var(--ink); stroke-width: 2.5; }
+  .xs-youT { fill: var(--ink); font-weight: 600; }
+  @media (max-width: 560px) {
+    .xs-row { grid-template-columns: 1fr; }
+    .xs-name { text-align: left; }
+    .xs-note { grid-column: 1; }
+    .xs-strip { grid-template-columns: repeat(50, 1fr); height: auto; grid-auto-rows: 16px; }
+    .xs-readout { margin-left: 0; }
+    .xs-bar { grid-template-columns: 90px 1fr 70px; }
+  }
   .tries td.w { direction: rtl; text-align: right; font: 500 17px var(--serif); }
   .tries tr.best td { background: color-mix(in srgb, var(--warm) 8%, transparent); }
   .vs .src { font: 11px var(--mono); color: var(--dim); }
@@ -82,7 +134,7 @@
   </header>
 
   <h1 class="he" lang="he" dir="rtl">מחשבון וקטורים לסמנטעל</h1>
-  <p class="intro" lang="he" dir="rtl">חיבור וחיסור של מילים לפי המודל של סמנטעל: מה יוצא ממלך פחות גבר ועוד אישה?</p>
+  <p class="intro" lang="he" dir="rtl">איך סמנטעל מחשב את הציון? כתבו מילה (או חיבור וחיסור של מילים) וראו צעד אחר צעד איך הווקטור שלה נמדד מול המילה של היום.</p>
 
   <section class="calc">
     <form class="row" id="form" autocomplete="off">
@@ -100,7 +152,15 @@
       </div>
       <div class="bar"><i id="vsBar"></i></div>
     </div>
-    <div class="split">
+  </section>
+
+  <h2 id="explainH" hidden>How the score is calculated</h2>
+  <section class="calc xs" id="explain" hidden></section>
+
+  <h2>Where it sits among other words</h2>
+  <p class="xs-dim" style="margin:-4px 0 0">A 3D picture of the vectors: the 100 numbers squeezed into the 3 directions that spread these words out best, so it's a guide, not exact.</p>
+  <section class="calc" style="margin-top:12px">
+    <div class="split" style="margin-top:0">
       <div class="stage">
         <canvas id="cv" aria-label="3D view of the word vectors: drag to rotate"></canvas>
         <div class="legend" aria-hidden="true">
@@ -130,6 +190,7 @@
       <button type="submit">Compare</button>
     </form>
     <div class="cmpout" id="cmpOut">The score works like the game's: 100 is the same word.</div>
+    <div class="xs" id="cmpExplain" style="margin-top:10px"></div>
   </section>
 
   <h2>How it works</h2>
@@ -153,6 +214,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="common.js"></script>
+<script src="explain.js"></script>
 <script>
 (function () {
   "use strict";
@@ -203,7 +265,7 @@
   function cosToDay(v) {                     // v normalised -> score x100 against the day's word
     const o = DAY.i * D, s = SC[DAY.i]; let d = 0;
     for (let k = 0; k < D; k++) d += Q[o + k] * v[k];
-    return 100 * d * s;
+    return 100 * d * s / DAY.len;     // divided by the day's word's length, as in the explanation
   }
   // game-style rank: 1000 = the word, 999 = its closest word ... 1 = its 999th; 0 = outside ("cold")
   function rankOf(score, word) {
@@ -219,8 +281,9 @@
     const top = new Map(); list.slice(0, 999).forEach(([w, sc], k) => top.set(w, [999 - k, sc]));
     const game = new Map();   // words the game itself has scored that day (solver guesses, hint words)
     (entry.path || []).concat(entry.ladder || []).forEach(([w, sc, rk]) => game.set(w, [sc, rk > 0 ? rk : 0]));
-    DAY = { puzzle: entry.puzzle, date: entry.date, word: entry.word, i: IDX.get(entry.word), top, game,
-            floor: list.length >= 999 ? list[998][1] : -100 };
+    const tv = vec(IDX.get(entry.word));
+    DAY = { len: Math.hypot(...tv), puzzle: entry.puzzle, date: entry.date, word: entry.word, i: IDX.get(entry.word), top, game,
+            floor: list.length >= 999 ? list[998][1] : -100, closest: list.length ? list[0][1] : 100 };
     revealed = false; $("revealBtn").textContent = "Reveal the word";
     $("vs").hidden = false;
     showTries();
@@ -258,6 +321,7 @@
   function fail(text) {
     const msg = $("msg"); msg.className = "msg err"; msg.dir = "ltr"; msg.textContent = text;
     if (DAY) { $("vsScore").textContent = "–"; $("vsRank").textContent = ""; $("vsBar").style.width = "0"; }
+    $("explain").hidden = $("explainH").hidden = true;
     $("results").replaceChildren(); scene = null;
   }
   function calculate(text) {
@@ -300,6 +364,12 @@
       if (!list.some((x) => x.text === pretty)) list.push({ text: pretty, score, rank });
       tries.set(key, list); showTries();
       pts.push({ v: vec(DAY.i), label: revealed ? DAY.word : "?", kind: "target", rank: -1 });
+      window.Explain.render($("explain"), {
+        parts: terms.map(([s, w]) => ({ sign: s, word: w, v: vec(IDX.get(w)) })),
+        target: { label: revealed ? DAY.word : "the day's word", he: revealed, v: vec(DAY.i) },
+        gameScore: fromGame ? fromGame[0] : null,
+        rank: { rank, floor: DAY.floor, closest: DAY.closest } });
+      $("explain").hidden = $("explainH").hidden = false;
     }
     scene = project(pts);
     try { history.replaceState(null, "", "#" + encodeURIComponent(text)); } catch (e) { /* ignore */ }
@@ -424,6 +494,8 @@
     const s = sc[IDX.get(b)]; let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(a) && sc[i] > s) rank++;
     out.replaceChildren("Score ", el("b", null, s.toFixed(2)),
       ` · ${b} is #${rank + 1} closest to ${a} among the 50,000 words` + (rank < 1000 ? " (in its top 1000, like the game's ranks)" : ""));
+    window.Explain.render($("cmpExplain"), { parts: [{ sign: 1, word: a, v: va }],
+      target: { label: b, he: true, v: vec(IDX.get(b)) }, gameScore: null, rank: null });
   };
 
   $("revealBtn").onclick = () => {
@@ -444,6 +516,11 @@
     sel.onchange = async () => { await loadDay(days.find((e) => String(e.puzzle) === sel.value)); go(); };
     await loadDay(pick);
   }
+
+  window.addEventListener("hashchange", () => {   // back/forward and shared links
+    const t = decodeURIComponent(location.hash.slice(1));
+    if (W && t && t !== $("expr").value) { $("expr").value = t; go(); }
+  });
 
   loadModel().then(setupDays).then(() => {
     const start = decodeURIComponent(location.hash.slice(1)) || EXAMPLES[0];

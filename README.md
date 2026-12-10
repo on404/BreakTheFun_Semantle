@@ -35,7 +35,12 @@ away if that puzzle is already solved, so the extra runs cost nothing.
   number of letters, then the first letter. Hint progress is remembered per browser.
 - **Share** button (spoiler-free text), **archive** of past days, each marked
   "✓ confirmed" once the game's home page names it as yesterday's word.
-- **Vector calculator** (`calc.html`): add and subtract words (`מלך - גבר + אישה`), see the
+- **How the score works** (`calc.html`): type a word or a word sum and see, step by step with the
+  real numbers, how the game scores it against the day's word: the 100-number vectors as colour
+  strips (hover to read them), the number-by-number products, the dot product, dividing by the
+  lengths (cosine), ×100, an exact drawing of the angle between the two vectors, and how the score
+  turns into a rank. Compare two words gets the same walkthrough.
+- **Vector calculator** (same page): add and subtract words (`מלך - גבר + אישה`), see the
   nearest words with game-style scores and a rotatable 3D view of the vectors, or compare two
   words. Runs in the browser on the 50,000 most common words of the same model (compressed to
   8 bits per number, about 6 MB, built by `build_site.py`). Everything you type is also scored
