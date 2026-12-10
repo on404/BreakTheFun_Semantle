@@ -6,7 +6,7 @@ name: Release the browser extension
 on:
   push:
     branches: [main]
-    paths: ["extension/**", "build_extension.py"]
+    paths: ["extension/**", "build_extension.py", ".github/workflows/extension.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -58,6 +58,7 @@ jobs:
           TAG="extension-v$V"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip --clobber
+            gh release edit "$TAG" --draft=false      # finish a release an earlier run left as a draft
             echo "Updated the files of $TAG"
           else
             # make the tag with git first: GitHub's API can't create tags in a SHA-256 repository itself
