@@ -1,103 +1,75 @@
 # BreakTheFun · Semantle
 
-**🔓 https://on404.github.io/BreakTheFun_Semantle/**
-· [Score calculator](https://on404.github.io/BreakTheFun_Semantle/calc.html)
-· [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html)
-· [RSS](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
+Automated nightly solver, progressive hint system, and interactive word-vector calculator for [Hebrew Semantle (סמנטעל)](https://semantle.ishefi.com/).
 
-Every night this project cracks the secret word of [Hebrew Semantle (סמנטעל)](https://semantle.ishefi.com/)
-automatically and publishes it on a small website: spoiler-free until you click, with step-by-step
-hints for anyone who'd rather keep playing, and a calculator that shows exactly how the game turns
-a guess into a score.
+**[Live Site](https://on404.github.io/BreakTheFun_Semantle/)** · [Score Calculator](https://on404.github.io/BreakTheFun_Semantle/calc.html) · [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html) · [RSS Feed](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
 
-## The website
+---
 
-- **Today's word**, blurred until you click. **Hints** first, from vague to specific: written
-  clues about the word's meaning (part of speech, a short description, a dictionary definition,
-  a line from Wikipedia, each with the word itself blanked out and a link to its source), then
-  the number of letters, then the first letter.
-- **How it got there**: every guess the solver made, with the game's score and rank.
-- **Archive** of past days. Each answer is marked ✓ once the game itself names it as
-  "yesterday's word".
-- **Score calculator**: type a word, or a sum like `מלך - גבר + אישה`, and see:
-  - its score and rank against the day's word (or any past day's), the way the game would give it;
-  - a step-by-step walkthrough with the real numbers: the two 100-number vectors, multiplying
-    them number by number, the dot product, dividing by the lengths (the cosine), ×100, an exact
-    drawing of the angle between the vectors, and how the score becomes a rank;
-  - the nearest words and a 3D view you can rotate, with the day's word as a hidden target, plus
-    the same picture as a table. The words you typed are hidden from the list, as in the famous
-    examples; one tick shows them too, and how often one of them is really the closest;
-  - **your own axes**: pick two pairs of opposite words (man ↔ woman, child ↔ old) and see every
-    word placed by how much it leans to each end;
-  - a comparison of any two words or word sums;
-  - two small games: **which is closer?** and **odd one out**, with the real scores shown after
-    each answer, at four levels (easy, medium, hard, impossible). They start easy and move up after three
-    right answers in a row; picking a level keeps it.
-- **Browser extension** for Chrome, Edge, Brave, Opera, Firefox and Safari: the calculator in a
-  toolbar popup, with the score and rank against today's word (still hidden), the nearest words,
-  word sums, and your tries kept per puzzle. Select a word on any site and right-click to calculate
-  it. Downloads are on the calculator page.
-- **Stats**: guesses needed per day, and how far the game's scores are from our model.
-- **Last run** line: whether last night's run cracked the word, is waiting for a new one, or failed.
-- Hebrew (default, right-to-left) or English, light or dark theme, works on any screen size,
-  works offline and installs as an app. **RSS** feed and an optional Telegram post for each new word.
+Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publishes the result—**spoiler-free until you click**. Whether you want a gentle nudge via progressive hints, a trace of how the solver converged on the answer, or a sandbox to explore Hebrew word vectors, everything is hosted statically on GitHub Pages.
 
-## How the solver works
+## Features
 
-- The game scores a guess as the cosine similarity ×100 between word2vec vectors. Its model was
-  trained with the public [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) recipe (Hebrew
-  Wikipedia, prefixes split off), and the solver uses a public model built from the same recipe.
-  On real game scores the two differ by about 2.5 points.
-- Before the first guess it compares the three numbers on the game's home page (the scores of the
-  secret's closest, 10th closest and 1000th closest words) with those of every common word, which
-  rules out most of the vocabulary.
-- After each guess it scores every word by how well it explains all the scores so far, allowing
-  for the model difference, and picks the next guess to split the remaining candidates best.
-  If the scores turn out much further from its model than expected, it switches to a slower
-  method that only compares the pattern of the scores.
-- It usually needs **5–8 guesses**. It sends them in bursts exactly as fast as the game's rate
-  limit allows, never faster.
-- Each day is identified by the game's puzzle number, so a run that finds an already-solved
-  puzzle just stops.
+### Daily Puzzle & Hints
+- **Spoiler-free reveal:** Today's secret word stays blurred until you click to uncover it.
+- **Progressive hints:** Ordered from vague to specific—written meaning clues (part of speech, short description, dictionary definition, and a Wikipedia excerpt with the target word blanked out and source links attached), followed by letter count and the first letter.
+- **Solver trace (*How it got there*):** Every guess the solver made, alongside the game's exact score and rank.
+- **Archive & run status:** Browse past puzzles (marked `✓` once the game officially confirms them as yesterday's word) and check the last-run status line (cracked, waiting for a new puzzle, or failed).
 
-## Schedule
+### Score Calculator & Vector Sandbox
+- **Live scoring & word arithmetic:** Enter any word or vector expression (such as `מלך - גבר + אישה`) to check its score and rank against today's—or any past day's—hidden target.
+- **Step-by-step math walkthrough:** Inspect the raw 100-dimensional vectors, element-wise multiplication, dot product, length normalization (cosine similarity), `×100` scaling, an exact geometric drawing of the angle between vectors, and how similarity maps to rank.
+- **3D neighborhood & table view:** Rotate an interactive 3D plot of the nearest words around the hidden target, or inspect the same neighborhood as a table. Input words are excluded from the neighbor list by default (matching classic word2vec demos), with a single toggle to reveal them and see how often one of your input words is actually the closest vector.
+- **Custom semantic axes:** Choose two pairs of opposite words (e.g., `man ↔ woman`, `child ↔ old`) to project and plot every word by how strongly it leans toward each pole.
+- **Pairwise comparison:** Compare any two words or vector sums directly.
+- **Mini-games:** Play **Which is closer?** and **Odd one out** across four difficulty levels (*Easy*, *Medium*, *Hard*, *Impossible*). Games start on *Easy* and advance after three consecutive right answers (or you can lock a chosen level); real similarity scores appear after every answer.
 
-A GitHub Actions workflow (`.github/workflows/daily.yml`) runs at 00:01 Israel time, again at
-00:01 UTC (when the game's code switches words), and twice more as a backup. It solves the
-puzzle, adds written hints, checks the data, saves it to `site/data/answers.json`, and publishes
-the site to GitHub Pages. Each nightly run is careful with the game: it names itself, waits as long
-as the game asks when it is busy, and stops at once if the game's replies stop looking as expected,
-so a change on the game's side ends in a clear failure rather than a wrong answer. A weekly check
-(`.github/workflows/watch.yml`) also compares the game's page and scripts with the last known
-version and fails if they changed.
+### Browser Extension, Stats & Extras
+- **Cross-browser extension:** Available for Chrome, Edge, Brave, Opera, Firefox, and Safari (downloads on the calculator page). Opens the calculator in a toolbar popup with live score/rank against today's hidden word, nearest neighbors, word sums, per-puzzle guess history, and a right-click context menu to score any highlighted word on the web.
+- **Stats:** Track daily guess counts and measure how far the game's scores diverge from our public word model.
+- **Localization, PWA & feeds:** Full Hebrew (default, RTL) and English (LTR) UI, light/dark themes, responsive layout, offline PWA installation, an RSS feed, and optional Telegram posts for each new word.
 
-## Files
+## How the Solver Works
 
-| File | What it does |
-|---|---|
-| `semantle_solver.py` | The solver; `--record` saves the day's result for the website |
-| `build_site.py` | Builds the site: RSS, sitemap, status, and the calculator's word model (50,000 common words, about 6 MB) |
-| `extension/`, `build_extension.py` | The browser extension, and the script that packs it for each browser |
-| `hints.py` | Written meaning hints from Hebrew Wiktionary and Wikipedia |
-| `check_data.py` | Checks `answers.json` before it is saved |
-| `watch_game.py` | Notices changes in the game's page and scripts |
-| `notify.py` | Optional Telegram post |
-| `site/` | The website: `index.html`, `calc.html` (+ `explain.js`), `stats.html`, `i18n.js` (all texts in Hebrew and English) |
-| `.github/workflows/daily.yml` | The nightly run |
-| `.github/workflows/watch.yml` | The weekly check of the game |
+1. **Model baseline:** Both the game and this solver score guesses via `cosine similarity × 100` using 100-dimensional word2vec models trained with the public [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) recipe (Hebrew Wikipedia with split prefixes). Because the two builds differ slightly, real game scores typically vary from our local model by ~2.5 points.
+2. **Pre-guess pruning:** Before sending a single guess, the solver reads the three public benchmark scores on the game's home page (the closest, 10th-closest, and 1000th-closest words to the secret) and compares them against every common word's neighborhood, immediately eliminating most of the vocabulary.
+3. **Information-theoretic search:** After each guess, the solver scores every remaining candidate by how well it explains all observed scores (allowing for model variance) and selects the next guess to split the remaining candidates as evenly as possible. If game scores diverge further from the local model than expected, it automatically switches to a slower pattern-matching fallback that compares relative score curves.
+4. **Rate-limit etiquette:** Most puzzles are solved in **5–8 guesses**, sent in bursts strictly within the game's rate limits—never faster. Each run checks the active puzzle number first and exits immediately if the puzzle is already solved.
 
-## Run the solver yourself
+## Automation & Schedule
 
-```
+- **Nightly solver (`.github/workflows/daily.yml`):** Runs at `00:01` Israel time, again at `00:01` UTC (when the game switches words), and twice more as a backup. It solves the puzzle, generates written hints, validates `site/data/answers.json`, and deploys to GitHub Pages.
+- **Defensive behavior:** Each run identifies itself, respects server backoff delays when the game is busy, and aborts immediately if the game's responses stop matching expected formats—ensuring upstream changes fail loudly rather than publishing a wrong answer.
+- **Change detection (`.github/workflows/watch.yml`):** Runs weekly to diff the game's HTML and scripts against the last known snapshot and alerts if anything changed.
+
+## Project Structure
+
+| Path | Description |
+| --- | --- |
+| `semantle_solver.py` | Core solver (`--record` saves the day's result for the website) |
+| `build_site.py` | Generates the static site, RSS feed, sitemap, status page, and the calculator's 50,000-word model (~6 MB) |
+| `hints.py` | Fetches and sanitizes written meaning hints from Hebrew Wiktionary and Wikipedia |
+| `check_data.py` | Validates `answers.json` integrity before saving |
+| `watch_game.py` | Detects structural changes in the game's page and scripts |
+| `notify.py` | Optional Telegram notification sender |
+| `extension/`, `build_extension.py` | Browser extension source and packaging script for each browser |
+| `site/` | Frontend files: `index.html`, `calc.html`, `explain.js`, `stats.html`, and `i18n.js` (Hebrew/English strings) |
+| `.github/workflows/daily.yml` | Nightly solve-and-deploy workflow |
+| `.github/workflows/watch.yml` | Weekly upstream game monitor |
+
+## Run the Solver Locally
+
+```bash
 pip install numpy requests truststore
 python semantle_solver.py
 ```
 
-The first run downloads the word model (about 72 MB) and measures each common word's closest
-words (about a minute); after that it starts in seconds.
+The first run downloads the word model (~72 MB) and precomputes nearest-neighbor metrics for common words (about a minute); subsequent runs start in seconds.
 
-## Credits
+## Credits & Disclaimer
 
-Hebrew Semantle is by ishefi ([source](https://github.com/ishefi/semantle-he)). The word model
-recipe is hebrew-w2v by Iddo Yadlin (Apache-2.0). Fonts: Frank Ruhl Libre, IBM Plex Mono and
-Inter (SIL Open Font License). This project is unofficial and not affiliated with the game.
+- **Hebrew Semantle:** Created by [ishefi](https://github.com/ishefi/semantle-he).
+- **Word model recipe:** [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) by Iddo Yadlin (Apache-2.0).
+- **Fonts:** Frank Ruhl Libre, IBM Plex Mono, and Inter (SIL Open Font License).
+
+*This project is unofficial and not affiliated with Hebrew Semantle.*
