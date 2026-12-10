@@ -43,6 +43,12 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS) -> 
     idx = {w: i for i, w in enumerate(words)}
     have = set(keep)
     keep += sorted({idx[e["word"]] for e in answers if e.get("word") in idx} - have)
+    # ...and every word used in the calculator page's examples and placeholders
+    import re
+    page = open(os.path.join(out_dir, "calc.html"), encoding="utf-8").read()
+    example_words = set(re.findall(r"[א-ת]{2,}", " ".join(re.findall(r"EXAMPLES = \[(.*?)\];", page, re.S)
+                                                         + re.findall(r'placeholder="([^"]*)"', page))))
+    keep += sorted({idx[w] for w in example_words if w in idx} - set(keep))
     V = vecs[keep]
     scale = np.abs(V).max(axis=1) / 127.0
     Q = np.round(V / scale[:, None]).astype(np.int8)
@@ -123,7 +129,7 @@ def main() -> None:
     for e in solved[:30]:
         when = dt.datetime.fromisoformat((e.get("solved_at") or e["date"] + "T00:00:00Z").replace("Z", "+00:00"))
         n = e.get("guesses")
-        title = f"סמנטעל #{e.get('puzzle')}: " + (f"נפתר ב-{n} ניחושים" if n else "המילה זמינה באתר")
+        title = f"סמנטעל #{e.get('puzzle')}: " + (f"פוצח ב-{n} ניחושים" if n else "המילה מחכה לכם באתר")
         items.append(
             "  <item>\n"
             f"   <title>{escape(title)}</title>\n"
