@@ -55,7 +55,16 @@
   .cmpout b { color: var(--ink); font: 800 24px var(--sans); font-variant-numeric: tabular-nums; }
   .how { color: var(--dim); font-size: 14px; }
   .how p { margin: 8px 0; }
+  #chips { min-height: 33px; }
+  .vs .rank { min-height: 36px; }
+  /* room for the step-by-step explanation while the word model loads (the page opens on a word sum) */
+  #explain.pending { min-height: 2130px; }
+  @media (max-width: 560px) { #explain.pending { min-height: 3310px; } }
+  @media (max-width: 360px) { #explain.pending { min-height: 3770px; } }
   .loading { padding: 40px 0; text-align: center; color: var(--dim); }
+  .results li.skel { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; height: 30px; }
+  .results li.skel span { height: 14px; }
+  .results li.skel span:nth-child(2) { height: 22px; width: 70%; }
   .vs { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: center; margin-top: 16px;
         padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
   .vs .k { font-size: 14px; color: var(--dim); }
@@ -207,9 +216,9 @@
     <div class="chips" id="chips"></div>
     <label class="opt"><input type="checkbox" id="incl"> <span data-i18n="K1">Show the words I typed in the results too</span></label>
     <div class="msg" id="msg"></div>
-    <div class="vs" id="vs" hidden>
-      <div><div class="k" id="vsLabel"></div><div class="score" id="vsScore">–</div></div>
-      <div class="rank" id="vsRank"></div>
+    <div class="vs" id="vs">
+      <div><div class="k" id="vsLabel"><span class="skel"><span style="width:110px;height:13px"></span></span></div><div class="score" id="vsScore">–</div></div>
+      <div class="rank" id="vsRank"><span class="skel"><span style="width:180px;height:14px"></span></span></div>
       <div class="side">
         <select id="daySel" aria-label="Which day's word to compare with" data-i18n-aria="C4"></select>
         <button type="button" class="ghost" id="revealBtn" data-i18n="C5">Reveal the word</button>
@@ -218,8 +227,8 @@
     </div>
   </section>
 
-  <h2 id="explainH" hidden data-i18n="C22">How the score is calculated</h2>
-  <section class="calc xs" id="explain" hidden></section>
+  <h2 id="explainH" data-i18n="C22">How the score is calculated</h2>
+  <section class="calc xs pending" id="explain" aria-busy="true"><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div></section>
 
   <h2 id="picH" data-i18n="C23">Where it sits among other words</h2>
   <p class="xs-dim" style="margin:-4px 0 0" data-i18n="C24">A 3D picture of the vectors: the 100 numbers squeezed into the 3 directions that spread these words out best, so it's a guide, not exact.</p>
@@ -239,7 +248,8 @@
       <div>
         <h2 style="margin-top:0" data-i18n="C32">Nearest words</h2>
         <p class="note" id="resNote"></p>
-        <ol class="results" id="results"><li class="loading" data-i18n="C21">Loading the word model (about 6 MB, once)…</li></ol>
+        <ol class="results" id="results" aria-busy="true"><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li><li class="skel" aria-hidden="true"><span></span><span></span><span></span></li></ol>
+        <p class="sr" role="status" id="loadNote" data-i18n="C21">Loading the word model (about 6 MB, once)…</p>
       </div>
     </div>
     <details class="alt"><summary data-i18n="K4">Show the picture as a table</summary><div id="ptsTable"></div></details>
@@ -483,6 +493,7 @@
         gameScore: fromGame ? fromGame[0] : null,
         rank: { rank, floor: DAY.floor, closest: DAY.closest } });
       $("explain").hidden = $("explainH").hidden = false;
+      $("explain").classList.remove("pending"); $("explain").removeAttribute("aria-busy");
     }
     scene = project(pts);
     LAST = { pts, r };
@@ -844,8 +855,11 @@
   loadModel().then(setupDays).then(() => {
     const start = fromHash() || EXAMPLES[0];
     $("expr").value = start; setAxes(AX_PRESETS[0]); go(); requestAnimationFrame(frame); newRound();
+    $("results").removeAttribute("aria-busy"); $("loadNote").textContent = "";
+    if ($("explain").classList.contains("pending")) { $("explain").hidden = $("explainH").hidden = true; }   // no day to explain against
   }).catch(() => {
     $("results").replaceChildren(el("li", "loading", t("C20")));
+    $("explain").hidden = $("explainH").hidden = true; $("vs").hidden = true;
   });
 })();
 </script>

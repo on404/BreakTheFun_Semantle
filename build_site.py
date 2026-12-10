@@ -9,6 +9,7 @@ the last run did), feed.xml (RSS) and sitemap.xml.
 import argparse
 import datetime as dt
 import json
+import re
 import os
 import shutil
 import struct
@@ -93,6 +94,97 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top
     print(f"Calculator model: {len(keep):,} words x {V.shape[1]} dims; top-1000 lists for "
           f"{sum(1 for e in answers if e.get('word') in idx)} days ({reused} reused)")
     return True
+
+
+HE_DAYS = ["יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת", "יום א׳"]   # Monday first, as Python counts
+HE_MONTHS = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"]
+
+
+def he_texts(site_dir: str) -> dict:
+    """The Hebrew interface texts from i18n.js (each is a JSON string literal)."""
+    src = open(os.path.join(site_dir, "i18n.js"), encoding="utf-8").read()
+    he = src[src.index("he: {"):src.index("en: {")]
+    return {k: json.loads(v) for k, v in re.findall(r'\b([A-Z][A-Za-z_0-9]*): ("(?:[^"\\]|\\.)*")', he)}
+
+
+def he_date(iso: str) -> str:            # like the page's own Hebrew date: "יום ה׳, 10 בדצמ׳ 2026"
+    d = dt.date.fromisoformat(iso)
+    return f"{HE_DAYS[d.weekday()]}, {d.day} ב{HE_MONTHS[d.month - 1]} {d.year}"
+
+
+def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> None:
+    """Put the Hebrew texts and the day's puzzle details into the pages themselves, so a visitor
+    (or a search engine) sees real content before any script runs, and nothing jumps when it does.
+    Never the word itself, the hints or the guesses: those stay behind a click."""
+    from html import escape as esc
+    T = he_texts(out_dir)
+    tr = lambda k, **p: re.sub(r"\{(\w+)\}", lambda m: str(p.get(m.group(1), m.group(0))), T.get(k, k))
+    for name in ("index.html", "calc.html", "stats.html"):
+        path = os.path.join(out_dir, name)
+        page = open(path, encoding="utf-8").read()
+        # text of elements marked data-i18n="KEY" (only plain-text elements)
+        page = re.sub(r'(<[^>]*\bdata-i18n="(\w+)"[^>]*>)([^<]*)(<)', lambda m: m.group(1) + esc(T.get(m.group(2), m.group(3)), quote=False) + m.group(4), page)
+        page = re.sub(r'(<[^>]*\bdata-i18n-html="(\w+)"[^>]*>)(</)', lambda m: m.group(1) + T.get(m.group(2), "") + m.group(3), page)
+        def attrs(m):
+            tag = m.group(0)
+            for kind, attr in (("aria", "aria-label"), ("title", "title"), ("ph", "placeholder")):
+                k = re.search(r'data-i18n-' + kind + r'="(\w+)"', tag)
+                if k and k.group(1) in T:
+                    val = esc(T[k.group(1)], quote=True)
+                    tag = re.sub(r'\s' + attr + r'="[^"]*"', "", tag)
+                    tag = tag.replace(k.group(0), k.group(0) + f' {attr}="{val}"', 1)
+            return tag
+        page = re.sub(r"<[^>]*data-i18n-(?:aria|title|ph)=[^>]*>", attrs, page)
+        page = page.replace('<button class="lang" id="langBtn" type="button">EN</button>',
+                            f'<button class="lang" id="langBtn" type="button" lang="en">{esc(T.get("LANG", "English"))}</button>')
+        if name == "index.html":
+            page = prerender_home(page, answers, status, now, tr, esc)
+        open(path, "w", encoding="utf-8").write(page)
+
+
+def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr, esc) -> str:
+    il = (now + dt.timedelta(hours=2)).date().isoformat()    # Israel date, near enough at night
+    days = {now.date().isoformat(), il, (now + dt.timedelta(hours=3)).date().isoformat()}
+    entries = sorted((e for e in answers if e.get("date")), key=lambda e: e["date"], reverse=True)
+    today = next((e for e in entries if e["date"] in days), None)
+    # last run line
+    if status and status.get("outcome") and status.get("checked_at"):
+        when = dt.datetime.fromisoformat(status["checked_at"].replace("Z", "+00:00"))
+        il_off = 3 if 3 < when.month < 11 else 2                     # summer time, roughly
+        w = when + dt.timedelta(hours=il_off)
+        at = f"{w.day} ב{HE_MONTHS[w.month - 1]}, {w:%H:%M}"
+        words = {"solved": "H39", "already_solved": "H40", "not_solved": "H41", "error": "H42"}
+        cls = "bad" if status["outcome"] == "error" else "warn" if status["outcome"] == "not_solved" else "ok"
+        line = esc(tr("H38", at=at, what=tr(words.get(status["outcome"], "H42"))))
+        page = page.replace('<div class="status" id="status" hidden></div>',
+                            f'<div class="status {cls}" id="status"><span class="dot"></span><span>{line}</span></div>')
+    # today's card: details and face-down tiles, never the word
+    if today and today.get("word"):
+        meta = (f'<span>{esc(tr("H8"))} <strong>#{today.get("puzzle")}</strong></span><span>{he_date(today["date"])}</span>'
+                + (f'<span>{esc(tr("H9", time=today["solved_at"][11:16]))}</span>' if today.get("solved_at") else ""))
+        n = len(today.get("clues") or []) + 2
+        tiles = "".join(f'<span class="tile" style="--i:{i}" aria-hidden="true"><span class="front"></span><span class="back">?</span></span>' for i in range(4))
+        body = (f'<div class="word" lang="he"><div class="tiles-row" style="--n:4">{tiles}</div><span class="sr">{esc(tr("U1"))}</span></div>'
+                f'<div class="revealbar"><button>{esc(tr("H10"))}</button><button class="ghost">{esc(tr("H12"))}</button></div>'
+                f'<div class="hints"><div class="hinthead"><b>{esc(tr("U2"))}</b><div class="dots" aria-hidden="true">{"<i></i>" * n}</div></div>'
+                f'<ol class="hintlist"></ol><button class="ghost">{esc(tr("H13", n=n))}</button></div>')
+    else:
+        meta = f'<span>{he_date(il)}</span>'
+        body = f'<div class="pending"><div class="tag">{esc(tr("H34"))}</div><div class="big">--:--:--</div></div>'
+    page = re.sub(r'<section id="today" class="today hidden"([^>]*)>\s*<div class="meta" id="meta"[^>]*>[^<]*</div>\s*<div id="body"></div>',
+                  lambda m: f'<section id="today" class="today hidden"{m.group(1)}>\n    <div class="meta" id="meta">{meta}</div>\n    <div id="body">{body}</div>', page)
+    # archive rows: date, puzzle, guesses; the word cell stays blank until the script fills it
+    rows = [f"<tr><th>{esc(tr('H24'))}</th><th>{esc(tr('H25'))}</th><th>{esc(tr('H26'))}</th><th>{esc(tr('H27'))}</th></tr>"]
+    for e in entries:
+        if e is today:
+            continue
+        cell = (f'<span class="aw" role="button" tabindex="0" aria-label="{esc(tr("H28"))}">•••••</span>' if e.get("word")
+                else f'<span class="tag">{esc(tr("H32"))}</span>')
+        rows.append(f'<tr id="{e.get("puzzle")}"><td>{he_date(e["date"])}</td><td class="mono">#{e.get("puzzle")}</td>'
+                    f'<td class="mono">{e.get("guesses") if e.get("guesses") is not None else "–"}</td><td>{cell}</td></tr>')
+    archive = f"<table>{''.join(rows)}</table>" if len(rows) > 1 else f'<div class="empty">{esc(tr("H33"))}</div>'
+    page = re.sub(r'<div id="archive">.*?</div></div>', lambda m: f'<div id="archive">{archive}</div>', page, count=1, flags=re.S)
+    return page
 
 
 def add_csp(out_dir: str) -> None:
@@ -197,6 +289,7 @@ def main() -> None:
                 "<changefreq>daily</changefreq></url>\n</urlset>\n")
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
+    prerender(args.out, records, status or {}, now)
     add_csp(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "
