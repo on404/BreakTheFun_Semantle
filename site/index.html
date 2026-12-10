@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סמנטעל: התשובה של היום | Hebrew Semantle answer today · BreakTheFun</title>
-<meta name="description" content="התשובה לסמנטעל של היום, נפתרת אוטומטית כל לילה בחצות, עם רמזים הדרגתיים. Today's Hebrew Semantle (סמנטעל) answer and step-by-step hints, solved automatically every night. Latest: puzzle #{{PUZZLE}}.">
+<title>סמנטעל: התשובה של היום (לפני שהמוח נמס) | Hebrew Semantle answer today · BreakTheFun</title>
+<meta name="description" content="התשובה לסמנטעל של היום – מתעדכנת אוטומטית בחצות, עם רמזים למי שעדיין לא מוכן להיכנע. Today's Hebrew Semantle (סמנטעל) answer and step-by-step hints, solved automatically every night. Latest: puzzle #{{PUZZLE}}.">
 <link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://on404.github.io/BreakTheFun_Semantle/">
@@ -24,7 +24,7 @@
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebSite", "name": "BreakTheFun · סמנטעל",
- "alternateName": ["Hebrew Semantle answer", "סמנטעל תשובה", "סמנטעל רמז"],
+ "alternateName": ["Hebrew Semantle answer", "סמנטעל תשובה", "סמנטעל רמז", "סמנטעל פתרון"],
  "url": "https://on404.github.io/BreakTheFun_Semantle/", "inLanguage": ["he", "en"],
  "dateModified": "{{UPDATED}}"}
 </script>
@@ -43,7 +43,7 @@
   <div class="status" id="status" hidden></div>
 
   <h1 class="he" lang="he" dir="rtl">סמנטעל: התשובה של היום</h1>
-  <p class="intro" lang="he" dir="rtl">הפתרון היומי לסמנטעל: בכל לילה המערכת פותרת עבורכם אוטומטית את המילה הסודית. נתקעתם? אפשר להיעזר ברמזים הדרגתיים, והתשובה הסופית מוסתרת כדי לא להרוס – לחצו עליה רק כשתרצו לחשוף אותה.</p>
+  <p class="intro" lang="he" dir="rtl">הפתרון היומי לסמנטעל: בכל חצות המערכת פותרת עבורכם אוטומטית את המילה הסודית, כדי שתוכלו לחזור לישון. תקועים על 998/1000 כבר שעה? קחו רמזים הדרגתיים. התשובה הסופית מוסתרת למניעת ספוילרים – תלחצו רק אם באמת נשברתם.</p>
   <noscript><p class="intro">Latest solved: puzzle #{{PUZZLE}} ({{DATE}}). Turn on JavaScript to see hints and the word.</p></noscript>
 
   <section id="today" class="today hidden" aria-live="polite">
@@ -116,7 +116,7 @@
   // ---- share: spoiler-free ------------------------------------------------
   async function share(entry) {
     const url = location.origin + location.pathname;
-    const text = `סמנטעל #${entry.puzzle} נפתר ב-${entry.guesses ?? "?"} ניחושים 🔓 רמזים והתשובה (מוסתרת):`;
+    const text = `סמנטעל #${entry.puzzle} נכנע תוך ${entry.guesses ?? "?"} ניחושים 🔓 רמזים והתשובה (מוסתרת, בלי ספוילרים):`;
     try {
       if (navigator.share) { await navigator.share({ title: "סמנטעל #" + entry.puzzle, text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url);

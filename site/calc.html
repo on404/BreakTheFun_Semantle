@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>מחשבון וקטורים לסמנטעל | Hebrew word vector calculator · BreakTheFun</title>
-<meta name="description" content="איך סמנטעל מחשב את הציון? הסבר צעד אחר צעד עם המספרים האמיתיים: וקטורים, מכפלה סקלרית, קוסינוס וזווית. How Hebrew Semantle (סמנטעל) scores a guess, step by step with real word vectors, plus a word calculator and 3D view.">
+<title>מחשבון וקטורים לסמנטעל (מתמטיקה של מילים) | Hebrew word vector calculator · BreakTheFun</title>
+<meta name="description" content="איך מחושב הציון בסמנטעל? הצצה אל מאחורי הקלעים עם המספרים האמיתיים: וקטורים, מכפלה סקלרית, קוסינוס וזווית. How Hebrew Semantle (סמנטעל) scores a guess, step by step with real word vectors, plus a word calculator and 3D view.">
 <link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/calc.html">
 <meta property="og:title" content="מחשבון וקטורים לסמנטעל">
 <meta property="og:description" content="Add and subtract Hebrew words, see the nearest words and a 3D view of the vectors.">
@@ -134,11 +134,11 @@
   </header>
 
   <h1 class="he" lang="he" dir="rtl">מחשבון וקטורים לסמנטעל</h1>
-  <p class="intro" lang="he" dir="rtl">איך סמנטעל מחשב את הציון? כתבו מילה (או חיבור וחיסור של מילים) וראו צעד אחר צעד איך הווקטור שלה נמדד מול המילה של היום.</p>
+  <p class="intro" lang="he" dir="rtl">איך סמנטעל מחליט ש"כפית" קרובה ל"גלקסיה"? כתבו מילה (או תרגיל חיבור וחיסור) וראו שלב אחר שלב איך הווקטור שלה נמדד מול המילה של היום.</p>
 
   <section class="calc">
     <form class="row" id="form" autocomplete="off">
-      <input type="text" id="expr" lang="he" dir="rtl" placeholder="מלך - גבר + אישה" aria-label="Words to add and subtract, e.g. מלך - גבר + אישה" spellcheck="false">
+      <input type="text" id="expr" lang="he" dir="rtl" placeholder="חורף - גשם + שמש" aria-label="Words to add and subtract, e.g. חורף - גשם + שמש" spellcheck="false">
       <button type="submit">Calculate</button>
     </form>
     <div class="chips" id="chips"></div>
@@ -185,8 +185,8 @@
   <h2>Compare two words</h2>
   <section class="calc">
     <form class="cmp" id="cmpForm" autocomplete="off">
-      <input type="text" id="w1" lang="he" dir="rtl" placeholder="מפוחית" aria-label="First word">
-      <input type="text" id="w2" lang="he" dir="rtl" placeholder="אקורדיון" aria-label="Second word">
+      <input type="text" id="w1" lang="he" dir="rtl" placeholder="פיצה + פילוסופיה" aria-label="First word or word sum">
+      <input type="text" id="w2" lang="he" dir="rtl" placeholder="אקורדיון" aria-label="Second word or word sum">
       <button type="submit">Compare</button>
     </form>
     <div class="cmpout" id="cmpOut">The score works like the game's: 100 is the same word.</div>
@@ -219,7 +219,8 @@
 (function () {
   "use strict";
   const { $, el } = window.BTF;
-  const EXAMPLES = ["מלך - גבר + אישה", "פריז - צרפת + איטליה", "מפוחית", "שמש + לילה", "מחשב - מקלדת"];
+  const EXAMPLES = ["מלך - גבר + אישה", "שווארמה - פיתה + לאפה", "חתול - מיאו + נביחה", "חיפה - ים + מדבר", "סטודנט - כסף + מבחנים",
+                    "חורף - גשם + שמש", "קפה - שינה + בוקר", "חופשה - עבודה + טיסה", "מחשב - מקלדת"];
   let W = null, D = 0, N = 0, Q = null, SC = null, IDX = null;  // the model
   let DAY = null;           // {puzzle, date, word, i, top: Map(word -> [rank, score]), floor}
   let revealed = false;
@@ -329,7 +330,7 @@
     const terms = parse(text);
     if (!terms.length) { fail("Type one or more Hebrew words, joined with + and -."); return; }
     const missing = terms.filter(([, w]) => !IDX.has(w)).map(([, w]) => w);
-    if (missing.length) { fail("Not among the 50,000 words the calculator knows: " + missing.join(", ")); return; }
+    if (missing.length) { fail("Not among the words the calculator knows: " + missing.join(", ")); return; }
     const sum = new Float32Array(D);
     terms.forEach(([s, w]) => { const v = vec(IDX.get(w)); for (let k = 0; k < D; k++) sum[k] += s * v[k]; });
     let len = 0; for (const x of sum) len += x * x;
@@ -350,7 +351,7 @@
       : `Words closest to ${terms[0][1]}`;
     // points for the 3D view
     const pts = terms.map(([s, w]) => ({ v: vec(IDX.get(w)), label: w, sign: s > 0 ? "+" : "−", kind: s > 0 ? "plus" : "minus" }));
-    if (terms.length > 1) pts.push({ v: r, label: "תוצאה", sign: "=", kind: "result" });
+    if (terms.length > 1) pts.push({ v: r, label: "התוצאה שיצאה", sign: "=", kind: "result" });
     top.slice(0, 8).forEach(([i], k) => pts.push({ v: vec(i), label: W[i], kind: "near", rank: k }));
     if (DAY) {
       const single = terms.length === 1 && terms[0][0] > 0 ? terms[0][1] : null;
@@ -486,16 +487,25 @@
   EXAMPLES.forEach((x) => { const b = el("button", "chip", x); b.type = "button"; b.lang = "he"; b.onclick = () => { $("expr").value = x; go(); }; $("chips").append(b); });
   $("cmpForm").onsubmit = (e) => {
     e.preventDefault(); if (!W) return;
-    const a = clean($("w1").value), b = clean($("w2").value), out = $("cmpOut");
-    const miss = [a, b].filter((w) => !IDX.has(w));
-    if (!a || !b) { out.textContent = "Type two words."; return; }
-    if (miss.length) { out.textContent = "Not among the 50,000 words the calculator knows: " + miss.join(", "); return; }
-    const va = vec(IDX.get(a)); const { sc } = nearest(va, 1, new Set());
-    const s = sc[IDX.get(b)]; let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(a) && sc[i] > s) rank++;
-    out.replaceChildren("Score ", el("b", null, s.toFixed(2)),
-      ` · ${b} is #${rank + 1} closest to ${a} among the 50,000 words` + (rank < 1000 ? " (in its top 1000, like the game's ranks)" : ""));
-    window.Explain.render($("cmpExplain"), { parts: [{ sign: 1, word: a, v: va }],
-      target: { label: b, he: true, v: vec(IDX.get(b)) }, gameScore: null, rank: null });
+    const out = $("cmpOut"), ta = parse($("w1").value), tb = parse($("w2").value);
+    if (!ta.length || !tb.length) { out.textContent = "Type a word (or a word sum) in each box."; return; }
+    const miss = ta.concat(tb).map(([, w]) => w).filter((w) => !IDX.has(w));
+    if (miss.length) { out.textContent = "Not among the words the calculator knows: " + miss.join(", "); $("cmpExplain").replaceChildren(); return; }
+    const pretty = (t) => t.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("");
+    const sumOf = (t) => { const v = new Float32Array(D); t.forEach(([s, w]) => { const x = vec(IDX.get(w)); for (let k = 0; k < D; k++) v[k] += s * x[k]; }); return v; };
+    const va = sumOf(ta), vb = sumOf(tb);
+    let dot = 0; for (let k = 0; k < D; k++) dot += va[k] * vb[k];
+    const s = 100 * dot / (Math.hypot(...va) * Math.hypot(...vb));
+    const single = ta.length === 1 && tb.length === 1 && ta[0][0] > 0 && tb[0][0] > 0;
+    const parts = [el("span", null, "Score "), el("b", null, isFinite(s) ? s.toFixed(2) : "–")];
+    if (single) {     // for two single words, also where the second ranks among the first one's neighbours
+      const { sc } = nearest(norm(va), 1, new Set());
+      let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(ta[0][1]) && sc[i] > sc[IDX.get(tb[0][1])]) rank++;
+      parts.push(` · ${tb[0][1]} is #${rank + 1} closest to ${ta[0][1]} among the calculator's words` + (rank < 1000 ? " (in its top 1000, like the game's ranks)" : ""));
+    }
+    out.replaceChildren(...parts);
+    window.Explain.render($("cmpExplain"), { parts: ta.map(([sg, w]) => ({ sign: sg, word: w, v: vec(IDX.get(w)) })),
+      target: { label: pretty(tb), he: true, v: vb }, gameScore: null, rank: null });
   };
 
   $("revealBtn").onclick = () => {
