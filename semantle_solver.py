@@ -232,6 +232,8 @@ class SemantleAPI:
             out = {"raw_bold_numbers": nums}
             if (pm := re.search(r'id="puzzleNumber">\s*(\d+)', html)):
                 out["puzzle"] = int(pm[1])
+            if (ym := re.search(r'href="/yesterday-top-1000"[^>]*>\s*<b>\s*([^<\s]+)\s*</b>', html)):
+                out["yesterday"] = ym[1]  # the game names yesterday's secret word
             m = re.search(r"(-?\d+\.\d+)\s*</b>,.*?(-?\d+\.\d+).*?(-?\d+\.\d+)\s*\.", html, re.S)
             if m:
                 out.update(closest1=float(m[1]), closest10=float(m[2]), closest1000=float(m[3]))
@@ -697,27 +699,46 @@ def main() -> None:
                          "as the server's rate limit allows; 3 also never trips it)")
     ap.add_argument("--seed", action="append", help="extra starting word(s), can repeat")
     ap.add_argument("--record", metavar="JSON",
-                    help="add today's result to this JSON file (used by the website); does nothing "
-                         "if today is already solved there, and exits with code 1 if not solved")
+                    help="website mode: add the day's result (with hint words) to this JSON file; "
+                         "skips a day that is already done, exits with code 1 if not solved")
+    ap.add_argument("--status", metavar="JSON", help="write what this run did to this file (for the website)")
     args = ap.parse_args()
 
     global COLOR
     COLOR = _setup_console()
     api = SemantleAPI(delay=args.delay)
+    status = {"checked_at": _utc_now(), "outcome": "error", "message": "The run stopped unexpectedly."}
+
+    def finish(outcome: str, message: str, code: int = 0) -> None:
+        status.update(outcome=outcome, message=message)
+        if args.status:
+            _write_json(args.status, status)
+        print(message)
+        if code:
+            sys.exit(code)
 
     # Which day's puzzle is the site showing right now? Puzzle #1 was 2022-02-21, so the
     # puzzle number gives the game's own date, whatever the clock or time zone says.
     hints = api.page_hints()
-    if hints and hints.get("puzzle"):
-        day = (FIRST_PUZZLE_DATE + dt.timedelta(days=hints["puzzle"] - 1)).isoformat()
-    else:
+    if not hints or not hints.get("puzzle"):
+        if args.record:
+            finish("error", "Couldn't read the game's home page (the site may be down).", 1)
+        hints = hints or {}
         day = dt.datetime.now(dt.timezone.utc).date().isoformat()  # the site's code uses UTC days
-    print(f"The site is showing puzzle #{(hints or {}).get('puzzle', '?')} ({day})")
-    if args.record and any(e.get("date") == day and e.get("word")
-                           for e in read_records(args.record)):
-        print(f"{day} is already solved in {args.record}; nothing to do "
-              "(the site hasn't switched to a new word yet, or it was solved earlier).")
-        return
+    else:
+        day = (FIRST_PUZZLE_DATE + dt.timedelta(days=hints["puzzle"] - 1)).isoformat()
+    status.update(puzzle=hints.get("puzzle"), date=day)
+    print(f"The site is showing puzzle #{hints.get('puzzle', '?')} ({day})")
+
+    entry = None
+    if args.record:
+        records = read_records(args.record)
+        if confirm_yesterday(records, day, hints):
+            _write_json(args.record, sort_records(records))
+        entry = next((e for e in records if e.get("date") == day and e.get("word")), None)
+        if entry and entry.get("ladder"):
+            finish("already_solved", f"Puzzle #{hints['puzzle']} is already solved; waiting for the next word.")
+            return
 
     if args.fasttext and not args.vectors:
         args.vectors = "wiki.he.vec"
@@ -730,10 +751,19 @@ def main() -> None:
     else:
         words, vecs = load_site_model(os.path.dirname(os.path.abspath(__file__)), api.s)
     print(f"Model: {len(words):,} words")
+    idx = {w: i for i, w in enumerate(words)}
 
-    if hints and "closest1" in hints:
-        num = f"Puzzle #{hints['puzzle']}: " if "puzzle" in hints else ""
-        print(f"{num}the closest word scores {hints['closest1']}, "
+    if entry:  # solved earlier by an older version: just add the hint words
+        known = {w: (sc, rk) for w, sc, rk in entry.get("path", [])}
+        entry["ladder"] = build_ladder(api, words, vecs, idx, entry["word"], known)
+        known.update({w: (sc, rk) for w, sc, rk in entry["ladder"]})
+        entry["model_error"] = model_error(vecs, idx, entry["word"], known)
+        write_record(args.record, entry)
+        finish("already_solved", f"Puzzle #{hints['puzzle']} was already solved; added hint words.")
+        return
+
+    if "closest1" in hints:
+        print(f"Puzzle #{hints['puzzle']}: the closest word scores {hints['closest1']}, "
               f"10th closest {hints['closest10']}, 1000th closest {hints['closest1000']}")
 
     # Guesses are saved per day, so you can stop (Ctrl+C) and resume for free.
@@ -748,7 +778,7 @@ def main() -> None:
     # fastText is far from the site's model: start with the 24 fixed, varied openers.
     # Otherwise openers are picked per game as the most informative words.
     solver.n_seeds = len(args.seed or []) + (len(SEEDS) if args.fasttext else 0)
-    if not args.vectors and not args.fasttext and hints and "closest1000" in hints:
+    if not args.vectors and not args.fasttext and "closest1000" in hints:
         folder = os.path.dirname(os.path.abspath(__file__))
         F = fingerprints(vecs, os.path.join(folder, f"hebrew_w2v_fp{FP_POOL}.npy"))
         solver.set_hints(F, (hints["closest1"], hints["closest10"], hints["closest1000"]))
@@ -777,19 +807,117 @@ def main() -> None:
         print("Run again to continue, or add hints with --seed WORD.")
 
     if args.record:
-        write_record(args.record, {
+        path = [[w, v[0], v[1]] for w, v in solver.history.items() if v[0] is not None]
+        new = {
             "date": day,
-            "puzzle": (hints or {}).get("puzzle"),
+            "puzzle": hints.get("puzzle"),
             "word": answer,
             "guesses": len(solver.history) if answer else None,
-            "solved_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "hints": {k: (hints or {}).get(k) for k in ("closest1", "closest10", "closest1000")},
+            "solved_at": _utc_now(),
+            "hints": {k: hints.get(k) for k in ("closest1", "closest10", "closest1000")},
             # the path to the answer: [word, score, rank] in guessing order (unknown words left out)
-            "path": [[w, v[0], v[1]] for w, v in solver.history.items() if v[0] is not None],
-        })
+            "path": path,
+        }
+        if answer:
+            known = {w: (sc, rk) for w, sc, rk in path}
+            new["ladder"] = build_ladder(api, words, vecs, idx, answer, known)
+            known.update({w: (sc, rk) for w, sc, rk in new["ladder"]})
+            new["model_error"] = model_error(vecs, idx, answer, known)
+        write_record(args.record, new)
         print(f"Saved to {args.record}")
-        if not answer:
-            sys.exit(1)
+        if answer:
+            finish("solved", f"Puzzle #{hints.get('puzzle')} cracked in {len(solver.history)} guesses.")
+        else:
+            finish("not_solved", f"Puzzle #{hints.get('puzzle')} not cracked yet after "
+                                 f"{len(solver.history)} guesses; a later run will keep trying.", 1)
+
+
+# --------------------------------------------------------------------------- #
+# Website extras
+# --------------------------------------------------------------------------- #
+LADDER_TARGETS = (300, 700, 900, 970, 995)  # game ranks (1000 = the answer) for hints 1..5
+LADDER_PROBES = (1, 3, 6, 11, 18, 28, 42, 60, 85, 120, 170, 240)  # positions among common neighbours
+LADDER_COMMON = 40000  # "common word" = among the model's 40,000 most frequent
+
+
+def _giveaway(w: str, answer: str) -> bool:
+    """Too close in spelling to make a fair hint (contains it, or starts the same way)."""
+    return answer in w or (len(w) >= 3 and w in answer) or w[:3] == answer[:3]
+
+
+def build_ladder(api, words, vecs, idx, answer: str, known: dict) -> list:
+    """Hint words at rising ranks in the game's own top-1000 list. Asks the game about about
+    a dozen of our model's neighbours of the answer, then keeps the ones closest to each
+    target rank. Returns [[word, score, rank], ...], furthest first."""
+    a = idx.get(answer)
+    if a is None:
+        return []
+    sims = vecs @ vecs[a]
+    order = np.argsort(-sims)[:3000]
+    pool = {w: v for w, v in known.items() if v[1] and 0 < v[1] < 1000 and not _giveaway(w, answer)}
+    # common words only (the model lists words by frequency), so the hints are recognisable
+    fair = [words[i] for i in order if i != a and i < LADDER_COMMON and not _giveaway(words[i], answer)]
+    for pos in LADDER_PROBES:
+        if pos >= len(fair) or fair[pos] in pool:
+            continue
+        res = known.get(fair[pos]) or api.guess(fair[pos])
+        if res and 0 < res[1] < 1000:
+            pool[fair[pos]] = (res[0], res[1])
+    ladder, used = [], set()
+    for t in LADDER_TARGETS:
+        best = min((w for w in pool if w not in used), key=lambda w: abs(pool[w][1] - t), default=None)
+        if best is None:
+            break
+        used.add(best)
+        ladder.append([best, pool[best][0], pool[best][1]])
+    return sorted(ladder, key=lambda x: x[2])
+
+
+def model_error(vecs, idx, answer: str, known: dict) -> Optional[float]:
+    """Typical gap (points) between the game's scores and our model's, for the stats page.
+    If this jumps one day, the game has probably changed its model."""
+    a = idx.get(answer)
+    pts = [(s, idx[w]) for w, (s, r) in known.items() if w in idx and w != answer and s is not None]
+    if a is None or len(pts) < 3:
+        return None
+    diff = np.array([s - 100.0 * float(vecs[i] @ vecs[a]) for s, i in pts])
+    return round(float(np.sqrt(np.mean(diff ** 2))), 2)
+
+
+def confirm_yesterday(records: list, day: str, hints: dict) -> bool:
+    """The game's home page names yesterday's word: mark our answer as confirmed (or add the
+    day if we missed it). Returns True if anything changed."""
+    site_word = hints.get("yesterday")
+    if not site_word:
+        return False
+    yday = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
+    e = next((e for e in records if e.get("date") == yday), None)
+    if e is None:
+        records.append({"date": yday, "puzzle": (hints.get("puzzle") or 1) - 1, "word": site_word,
+                        "guesses": None, "confirmed": True, "missed": True})
+        return True
+    if e.get("confirmed") is not None and e.get("site_word", site_word) == site_word:
+        return False
+    e["confirmed"] = e.get("word") == site_word
+    if not e["confirmed"]:
+        e["site_word"] = site_word
+    return True
+
+
+def _utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _write_json(path: str, data) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+def sort_records(records: list) -> list:
+    return sorted(records, key=lambda e: e.get("date", ""), reverse=True)
 
 
 def read_records(path: str) -> list[dict]:
@@ -802,15 +930,14 @@ def read_records(path: str) -> list[dict]:
 
 
 def write_record(path: str, entry: dict) -> None:
-    """Insert or replace the entry for entry['date']; newest first."""
-    records = [e for e in read_records(path) if e.get("date") != entry["date"]]
-    records.append(entry)
-    records.sort(key=lambda e: e.get("date", ""), reverse=True)
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(records, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    """Insert or replace the entry for entry['date'] (keeping its 'confirmed' mark); newest first."""
+    records = read_records(path)
+    old = next((e for e in records if e.get("date") == entry["date"]), {})
+    for k in ("confirmed", "site_word"):
+        if k in old and k not in entry:
+            entry[k] = old[k]
+    records = [e for e in records if e.get("date") != entry["date"]] + [entry]
+    _write_json(path, sort_records(records))
 
 
 if __name__ == "__main__":

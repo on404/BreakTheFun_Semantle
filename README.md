@@ -23,6 +23,27 @@ away if that puzzle is already solved, so the extra runs cost nothing.
   `site/data/answers.json`, and publishes the site (`build_site.py` adds the latest puzzle
   number and a `sitemap.xml`) to GitHub Pages.
 
+## The website
+
+- **Today's word**, hidden until you click, with **step-by-step hints**: words at rising
+  ranks in the game's own top-1000 list (checked against the game, not guessed), then the
+  number of letters, then the first letter. Hint progress is remembered per browser.
+- **Share** button (spoiler-free text), **archive** of past days, each marked
+  "✓ confirmed" once the game's home page names it as yesterday's word.
+- **Stats** page (`stats.html`): guesses per day and how far the game's scores are from our
+  model; a sudden jump there would mean the game changed its model.
+- **Last run** line: whether the latest run cracked the word, found no new word yet, or failed.
+- **RSS** feed (`feed.xml`), light/dark theme, works offline and can be installed as an app
+  ("Add to Home Screen"). Fonts are served from the site itself.
+
+### Telegram (optional)
+
+To post each new word to a Telegram channel (as a tap-to-reveal spoiler):
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Add the bot to your channel as an admin.
+3. In **Settings → Secrets and variables → Actions**, add `TELEGRAM_BOT_TOKEN` (the token) and
+   `TELEGRAM_CHAT_ID` (e.g. `@your_channel`).
+
 ## Setup (once)
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**

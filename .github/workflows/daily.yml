@@ -52,7 +52,8 @@ jobs:
           key: hebrew-w2v-67855af-v1
 
       - name: Crack the word
-        run: python semantle_solver.py --record site/data/answers.json
+        id: crack
+        run: python semantle_solver.py --record site/data/answers.json --status status.json
 
       - name: Save the result
         if: always()
@@ -70,9 +71,16 @@ jobs:
 
       - uses: actions/configure-pages@v5
         if: always()
+      - name: Announce on Telegram (only if the secrets are set)
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py status.json site/data/answers.json || true
+
       - name: Build the website
         if: always()
-        run: python build_site.py site _site
+        run: python build_site.py site _site --status status.json --outcome "${{ steps.crack.outcome }}"
       - uses: actions/upload-pages-artifact@v3
         if: always()
         with:
