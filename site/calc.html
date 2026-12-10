@@ -19,47 +19,53 @@
 <link rel="stylesheet" href="style.css">
 <script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
 <style>
-  .calc { margin-top: 26px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .calc { margin-top: 22px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
+  .jump { position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; overflow-x: auto; margin: 22px -4px 0; padding: 10px 4px;
+          background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); scrollbar-width: none; }
+  .jump a { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line);
+            color: var(--ink); text-decoration: none; font: 500 14px var(--sans); }
+  .jump a:hover { border-color: var(--accent); }
+  h2[id], section[id] { scroll-margin-top: 70px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   input[type=text] { flex: 1; min-width: 0; font: 500 22px var(--serif); color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; direction: rtl; }
+    border: 1.5px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; direction: rtl; }
   input[type=text]:focus { outline: 2px solid var(--warm); outline-offset: 1px; border-color: transparent; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; direction: rtl; }
-  .chip { font: 500 15px var(--serif); background: transparent; color: var(--dim); border: 1px dashed var(--line); padding: 5px 12px; }
-  .chip:hover { color: var(--ink); border-color: var(--dim); }
+  .chip { font: 500 15px var(--serif); background: var(--panel2); color: var(--ink); border: 1px solid transparent; padding: 6px 14px; }
+  .chip:hover { border-color: var(--accent); filter: none; }
   .msg { margin-top: 12px; color: var(--dim); font-size: 14px; min-height: 20px; }
   .msg.err { color: var(--bad); }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: 16px; }
   .stage { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: none; }
   .stage canvas { display: block; width: 100%; height: 440px; cursor: grab; }
   .stage canvas:active { cursor: grabbing; }
-  .stage .help { position: absolute; inset-inline-start: 12px; bottom: 10px; color: var(--dim); font: 11px var(--mono); pointer-events: none; }
-  .legend { position: absolute; inset-inline-end: 12px; top: 10px; display: grid; gap: 4px; font: 12px var(--mono); color: var(--dim); pointer-events: none; }
+  .stage .help { position: absolute; inset-inline-start: 12px; bottom: 10px; color: var(--dim); font: 12px var(--sans); pointer-events: none; }
+  .legend { position: absolute; inset-inline-end: 12px; top: 10px; display: grid; gap: 4px; font: 13px var(--sans); color: var(--dim); pointer-events: none; }
   .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 6px; background: var(--c); vertical-align: -1px; }
   .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
-  .results li { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; font: 13px var(--mono); }
+  .results li { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
   .results .n { color: var(--dim); text-align: right; }
   .results .w { direction: rtl; text-align: right; font: 500 18px var(--serif); position: relative; padding: 2px 8px; cursor: pointer; }
   .results .w::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct); border-radius: 4px; background: var(--cool); opacity: .2; }
   .results .w:hover { text-decoration: underline; }
   .results .s { text-align: right; }
   .cmp { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; }
-  .cmpout { margin-top: 10px; font: 14px var(--mono); color: var(--dim); }
-  .cmpout b { color: var(--ink); font: 600 22px var(--mono); }
+  .cmpout { margin-top: 10px; font-size: 15px; color: var(--dim); }
+  .cmpout b { color: var(--ink); font: 800 24px var(--sans); font-variant-numeric: tabular-nums; }
   .how { color: var(--dim); font-size: 14px; }
   .how p { margin: 8px 0; }
   .loading { padding: 40px 0; text-align: center; color: var(--dim); }
   .vs { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: center; margin-top: 16px;
         padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-  .vs .k { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
-  .vs .score { font: 600 30px var(--mono); }
-  .vs .rank { font: 13px var(--mono); color: var(--dim); }
+  .vs .k { font-size: 14px; color: var(--dim); }
+  .vs .score { font: 800 34px var(--sans); font-variant-numeric: tabular-nums; }
+  .vs .rank { font-size: 14px; color: var(--dim); }
   .vs .rank b { color: var(--ink); }
   .vs .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .vs .bar i { display: block; height: 100%; width: 0; background: var(--warm); border-radius: 3px; transition: width .4s; }
   .vs .bar i.hot { background: var(--hot); }
   .vs .bar i.win { background: var(--ok); }
-  .vs select { font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .vs select { font: 14px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
   .vs .side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
   .vs .side button { padding: 6px 12px; font-size: 12px; }
   .win { color: var(--ok); font-weight: 600; }
@@ -71,7 +77,7 @@
   .xs-step { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
   .xs-step h3 { margin: 0 0 6px; font: 600 16px var(--sans); display: flex; align-items: center; gap: 10px; }
   .xs-num { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
-            font: 600 12px var(--mono); color: var(--btn-ink); background: var(--ink); }
+            font: 700 13px var(--sans); color: var(--tile-ink); background: var(--tile); }
   .xs-step p { margin: 6px 0; color: var(--dim); max-width: 72ch; }
   .xs-row { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; margin: 6px 0; }
   .xs-name { text-align: end; font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -101,7 +107,7 @@
   .xs-cosl { stroke: var(--ok) !important; stroke-width: 2 !important; opacity: .55; }
   .xs-o { fill: var(--dim); }
   .xs-t { fill: var(--dim); font: 12px var(--mono); }
-  .xs-tl { fill: var(--ink); font: 600 15px "Frank Ruhl Libre", serif; }
+  .xs-tl { fill: var(--ink); font: 600 15px Rubik, sans-serif; }
   .xs-line { max-width: 100%; height: auto; display: block; margin: 6px 0; overflow: visible; }
   .xs-axis { stroke: var(--line); stroke-width: 2; }
   .xs-band { fill: color-mix(in srgb, var(--warm) 45%, transparent); }
@@ -118,7 +124,7 @@
   }
   .tries td.w { direction: rtl; text-align: right; font: 500 17px var(--serif); }
   .tries tr.best td { background: color-mix(in srgb, var(--warm) 8%, transparent); }
-  .vs .src { font: 11px var(--mono); color: var(--dim); }
+  .vs .src { font: 12px var(--sans); color: var(--dim); }
   .vs > * { min-width: 0; }
   .vs select { max-width: 100%; min-width: 0; }
   @media (max-width: 480px) { .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; } .chip { flex: none; } .vs .score { font-size: 26px; } }
@@ -136,7 +142,7 @@
   details.alt td.w { font: 500 16px var(--serif); color: var(--ink); }
   details.alt td.mono { font: 13px var(--mono); }
   .axes { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px 10px; align-items: center; }
-  .axes .lab { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .axes .lab { font-size: 14px; color: var(--dim); }
   .axes .to { color: var(--dim); text-align: center; }
   .axes input[type=text] { font-size: 18px; padding: 7px 10px; }
   .axes button { grid-column: 1 / -1; justify-self: start; }
@@ -145,35 +151,41 @@
   .gtabs { display: flex; gap: 8px; flex-wrap: wrap; }
   .gtabs button[aria-pressed=false] { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   .gq { margin: 16px 0 10px; font-size: 16px; }
-  .gq b { font: 700 24px var(--serif); color: var(--warm); }
+  .gq b { font: 800 26px var(--serif); background: var(--tile); color: var(--tile-ink); padding: 0 10px; border-radius: 8px; }
   .gopts { display: flex; gap: 10px; flex-wrap: wrap; }
-  .gopts button { font: 600 20px var(--serif); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 20px; min-width: 96px; }
+  .gopts button { font: 700 20px var(--serif); background: var(--panel2); color: var(--ink); border: 2px solid transparent; border-radius: var(--r-md); padding: 10px 20px; min-width: 96px; }
   .gopts button:hover:not(:disabled) { border-color: var(--warm); }
   .gopts button.good { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
   .gopts button.badc { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-  .gopts button small { display: block; font: 12px var(--mono); color: var(--dim); margin-top: 2px; }
+  .gopts button small { display: block; font: 500 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--dim); margin-top: 2px; }
   .gfoot { display: flex; gap: 14px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-  .gfoot .sc { font: 13px var(--mono); color: var(--dim); }
+  .gfoot .sc { font: 600 14px var(--sans); color: var(--dim); }
   @media (max-width: 560px) { .axes { grid-template-columns: 1fr auto 1fr; } .axes .lab { grid-column: 1 / -1; } .plane canvas { height: 320px; } .gopts button { flex: 1 1 40%; } }
 </style>
 </head>
 <body data-title="T3">
 <div class="wrap">
   <header>
-    <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
-    <nav>
-      <a href="./" data-i18n="S1">Today</a>
-      <a href="calc.html" aria-current="page" data-i18n="H1">Calculator</a>
-      <a href="stats.html" data-i18n="H2">Stats</a>
-      <button class="lang" id="langBtn" type="button">EN</button>
-      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+    <a class="brand" href="./"><img src="icons/favicon-64.png?v=2" alt="" width="40" height="40"><span>Break<b>The</b>Fun</span></a>
+    <nav class="tabs" aria-label="Pages" data-i18n-aria="NAV">
+      <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><rect x="8" y="13" width="4" height="4" rx="1" fill="currentColor" stroke="none"/></svg><span data-i18n="S1">Today</span></a>
+      <a href="calc.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span data-i18n="H1">Calculator</span></a>
+      <a href="stats.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3.5" height="6" rx="1"/><rect x="10.5" y="6" width="3.5" height="11" rx="1"/><rect x="15.5" y="9" width="3.5" height="8" rx="1"/></svg><span data-i18n="H2">Stats</span></a>
     </nav>
+    <div class="tools">
+      <a href="feed.xml" title="RSS feed: get each new word in your feed reader" aria-label="RSS" data-i18n-title="H4"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg></a>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
   </header>
 
   <h1 class="he" data-i18n="P4">מחשבון וקטורים לסמנטעל</h1>
   <p class="intro" data-i18n="P5">איך סמנטעל מחליט ש"כפית" קרובה ל"גלקסיה"? כתבו מילה (או תרגיל חיבור וחיסור) וראו שלב אחר שלב איך הווקטור שלה נמדד מול המילה של היום.</p>
 
-  <section class="calc">
+  <nav class="jump" aria-label="Sections" data-i18n-aria="J0">
+    <a href="#top" data-i18n="J1">Calculate</a><a href="#picH" data-i18n="J2">Picture</a><a href="#axH" data-i18n="J3">Axes</a><a href="#cmpH" data-i18n="J4">Compare</a><a href="#gameH" data-i18n="J5">Games</a>
+  </nav>
+  <section class="calc" id="top">
     <form class="row" id="form" autocomplete="off">
       <input type="text" id="expr" lang="he" dir="rtl" placeholder="חורף - גשם + שמש" aria-label="Words to add and subtract, e.g. חורף - גשם + שמש" data-i18n-aria="C2" spellcheck="false">
       <button type="submit" data-i18n="C1">Calculate</button>
@@ -195,7 +207,7 @@
   <h2 id="explainH" hidden data-i18n="C22">How the score is calculated</h2>
   <section class="calc xs" id="explain" hidden></section>
 
-  <h2 data-i18n="C23">Where it sits among other words</h2>
+  <h2 id="picH" data-i18n="C23">Where it sits among other words</h2>
   <p class="xs-dim" style="margin:-4px 0 0" data-i18n="C24">A 3D picture of the vectors: the 100 numbers squeezed into the 3 directions that spread these words out best, so it's a guide, not exact.</p>
   <section class="calc" style="margin-top:12px">
     <div class="split" style="margin-top:0">
@@ -219,7 +231,7 @@
     <details class="alt"><summary data-i18n="K4">Show the picture as a table</summary><div id="ptsTable"></div></details>
   </section>
 
-  <h2 data-i18n="K10">Pick your own axes</h2>
+  <h2 id="axH" data-i18n="K10">Pick your own axes</h2>
   <p class="xs-dim" style="margin:-4px 0 0" data-i18n="K11">Choose two pairs of opposite words. Each pair is a direction; every word is placed by how much closer it is to one end than the other. Unlike the 3D view, these directions mean something you chose.</p>
   <section class="calc" style="margin-top:12px">
     <form class="axes" id="axForm" autocomplete="off">
@@ -237,7 +249,7 @@
     <details class="alt"><summary data-i18n="K4">Show the picture as a table</summary><div id="axTable"></div></details>
   </section>
 
-  <h2 data-i18n="K20">Games</h2>
+  <h2 id="gameH" data-i18n="K20">Games</h2>
   <section class="calc">
     <div class="gtabs" role="group">
       <button type="button" id="gCloser" aria-pressed="true" data-i18n="K21">Which is closer?</button>
@@ -252,7 +264,7 @@
   <h2 id="triesH" hidden data-i18n="C33">Your tries against this day's word</h2>
   <div id="tries"></div>
 
-  <h2 data-i18n="C38">Compare two words</h2>
+  <h2 id="cmpH" data-i18n="C38">Compare two words</h2>
   <section class="calc">
     <form class="cmp" id="cmpForm" autocomplete="off">
       <input type="text" id="w1" lang="he" dir="rtl" placeholder="פיצה + פילוסופיה" aria-label="First word or word sum" data-i18n-aria="C39">
@@ -494,7 +506,7 @@
     actx.strokeStyle = line; actx.lineWidth = 1;
     actx.beginPath(); actx.moveTo(pad / 2, h / 2); actx.lineTo(w - pad / 2, h / 2); actx.moveTo(w / 2, pad / 2); actx.lineTo(w / 2, h - pad / 2); actx.stroke();
     // end labels of each direction
-    actx.font = `600 14px "Frank Ruhl Libre", serif`; actx.fillStyle = dim; actx.direction = "rtl";
+    actx.font = `600 14px Rubik, sans-serif`; actx.fillStyle = dim; actx.direction = "rtl";
     const [lw, rw] = rtl ? [AX.words[1], AX.words[0]] : [AX.words[0], AX.words[1]];
     actx.textAlign = "left"; actx.fillText("◂ " + lw, 6, h / 2 + 18);
     actx.textAlign = "right"; actx.fillText(rw + " ▸", w - 6, h / 2 + 18);
@@ -512,7 +524,7 @@
     });
     order.reverse().forEach((p) => {        // labels: important first, skip near-word labels that collide
       const x = X(p.xy[0]), y = Y(p.xy[1]), big = p.kind !== "near" && p.kind !== "axis";
-      actx.font = `${big ? 800 : 500} ${big ? 16 : 13}px "Frank Ruhl Libre", serif`; actx.direction = "rtl"; actx.textAlign = "center";
+      actx.font = `${big ? 800 : 500} ${big ? 16 : 13}px Rubik, sans-serif`; actx.direction = "rtl"; actx.textAlign = "center";
       const tw = actx.measureText(p.label).width, lx = Math.max(tw / 2 + 4, Math.min(w - tw / 2 - 4, x));
       const bx = { x0: lx - tw / 2, x1: lx + tw / 2, y0: y - 24, y1: y - 8 };
       if (!big && boxes.some((b) => bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0)) return;
@@ -665,7 +677,7 @@
     const boxes = [];
     order.forEach((it) => {
       const big = it.kind !== "near", size = Math.round((big ? 17 : 14) * Math.min(1.25, it.s.f));
-      ctx.font = `${big ? 800 : 500} ${size}px "Frank Ruhl Libre", serif`;
+      ctx.font = `${big ? 800 : 500} ${size}px Rubik, sans-serif`;
       ctx.direction = "rtl"; ctx.textAlign = "center";
       const tw = ctx.measureText(it.label).width, signW = it.sign ? size * 0.9 : 0;
       const lx = Math.max(tw / 2 + signW + 4, Math.min(w - tw / 2 - 4, it.s.x));
