@@ -1,7 +1,8 @@
 name: Checks
 
 # Tests on every push and pull request: the solver replays archived days offline, the hint masking,
-# Hebrew/English texts, the archive's shape and the browser extension's manifests.
+# Hebrew/English texts, the archive's shape and the browser extension's manifests; and the built
+# website in a real browser (accessibility, script errors, security policy, page weight).
 on:
   push:
     branches: [main]          # pull requests (including Dependabot's) are tested by the pull_request trigger
@@ -47,5 +48,13 @@ jobs:
       - name: Check the archive
         run: python check_data.py site/data/answers.json
 
+      # Chromium for Playwright (pinned in requirements-dev.txt) and axe-core for the accessibility checks
+      - name: Install the browser checks
+        run: |
+          python -m playwright install --with-deps chromium
+          npm install --no-save --no-package-lock axe-core@4.14.1
+
       - name: Run the tests
+        env:
+          REQUIRE_BROWSER_CHECKS: "1"   # here a missing browser is a failure, not a skip
         run: python -m pytest -q

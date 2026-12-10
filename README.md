@@ -47,6 +47,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | Path | Description |
 | --- | --- |
 | `semantle_solver.py` | Core solver (`--record` saves the day's result for the website) |
+| `game_api.py`, `word_model.py`, `archive.py` | The solver's parts: talking to the game, loading the word model, and the website's archive |
 | `build_site.py` | Generates the static site, RSS feed, sitemap, status page, and the calculator's 50,000-word model (~6 MB) |
 | `hints.py` | Fetches and sanitizes written meaning hints from Hebrew Wiktionary and Wikipedia |
 | `check_data.py` | Validates `answers.json` integrity before saving |
@@ -54,12 +55,12 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | `watch_game.py` | Detects structural changes in the game's page and scripts |
 | `notify.py` | Optional Telegram notification sender |
 | `extension/`, `build_extension.py` | Browser extension source and packaging script for each browser |
-| `site/` | Frontend files: `index.html`, `calc.html`, `explain.js`, `stats.html`, and `i18n.js` (Hebrew/English strings) |
+| `site/` | Frontend files: `index.html`, `calc.html` with `calc.js` and `calc.css`, `explain.js`, `stats.html`, and `i18n.js` (Hebrew/English strings, split per language when built) |
 | `.github/workflows/daily.yml` | Nightly solve-and-deploy workflow |
 | `.github/workflows/watch.yml` | Weekly upstream game monitor |
 | `.github/workflows/checks.yml` | Tests on every push and pull request |
 | `.github/workflows/extension.yml` | Packs the browser extension and attaches it to a GitHub Release |
-| `tests/` | Offline replays of archived days, hint masking, texts, data and extension checks (`python -m pytest`) |
+| `tests/` | Offline replays of archived days, hint masking, texts, data, extension and game-watcher checks, plus the built site in a real browser: accessibility, errors and page weight (`python -m pytest`) |
 | `requirements.txt`, `requirements-dev.txt` | Pinned versions (Dependabot proposes updates) |
 
 ## Run the Solver Locally

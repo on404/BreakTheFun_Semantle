@@ -261,7 +261,7 @@ def version_assets(out_dir: str) -> str:
         return d.hexdigest()[:10]
 
     split_i18n(out_dir)
-    assets = [a for a in ("style.css", "common.js", "i18n.he.js", "i18n.en.js", "explain.js", "calc.js", "fonts/fonts.css", "manifest.webmanifest")
+    assets = [a for a in ("style.css", "common.js", "i18n.he.js", "i18n.en.js", "explain.js", "calc.js", "calc.css", "stats.css", "fonts/fonts.css", "manifest.webmanifest")
               if os.path.exists(os.path.join(out_dir, a))]
     model = h("model/words.txt", "model/vecs.bin") if os.path.exists(os.path.join(out_dir, "model", "vecs.bin")) else ""
     calc = os.path.join(out_dir, "calc.js")     # the calculator's script fetches the model itself

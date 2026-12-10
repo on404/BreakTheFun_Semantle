@@ -24,32 +24,7 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
-<style>
-  :root { --c-guess: #4f7cff; --c-err: #cf8f12; }
-  :root[data-theme="light"] { --c-guess: #2f5ce0; --c-err: #b7790a; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --c-guess: #2f5ce0; --c-err: #b7790a; } }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 28px; }
-  .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 12px; position: relative; }
-  .chart h3 { margin: 0 0 2px; font: 700 16px var(--sans); }
-  .chart .sub { color: var(--dim); font-size: 13px; margin: 0 0 12px; }
-  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .chart .axis text { fill: var(--dim); font: 11px var(--mono); }
-  .chart .grid line { stroke: var(--line); }
-  .chart .ref { stroke: var(--dim); stroke-dasharray: 4 4; }
-  .chart .reflabel { fill: var(--dim); font: 11px var(--mono); }
-  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--btn-ink); font: 12px/1.4 var(--mono);
-         padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); opacity: 0; transition: opacity .12s; }
-  .tip.on { opacity: 1; }
-  .hit { fill: transparent; cursor: default; }
-  details { margin-top: 10px; }
-  summary { color: var(--dim); font-size: 13px; cursor: pointer; }
-  details table { margin-top: 8px; }
-  .charts { display: grid; gap: 16px; }
-  .plot { aspect-ratio: 760 / 220; max-height: 224px; }   /* the charts' own shape, kept before they draw */
-  .stat.skel span:first-child { height: 13px; width: 60%; }
-  .stat.skel span:last-child { height: 26px; width: 40%; margin-top: 8px; }
-  @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } }
-</style>
+<link rel="stylesheet" href="stats.css">
 </head>
 <body data-title="T2">
 <div class="wrap">
