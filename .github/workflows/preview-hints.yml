@@ -20,4 +20,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python hints.py ${{ inputs.words }}
+      - run: python hints.py --debug ${{ inputs.words }}
