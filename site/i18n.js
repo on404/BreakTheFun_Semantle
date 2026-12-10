@@ -94,6 +94,7 @@ window.I18N = {
     SH1: "סמנטעל #{n} נכנע תוך {g} ניחושים 🔓 רמזים והתשובה (מוסתרת, בלי ספוילרים):",
     SH2: "סמנטעל #{n}",
     NUM: "{name}: {n} מספרים",
+    CL_pos: "חלק דיבר", CL_description: "תיאור קצר", CL_definition: "הגדרה מילונית", CL_wiki: "מתוך ויקיפדיה", CL_src: "מקור",
     LANG: "EN", LANGT: "Switch to English",
   },
   en: {
@@ -187,6 +188,7 @@ window.I18N = {
     SH1: "Hebrew Semantle #{n} cracked in {g} guesses 🔓 Hints and the answer (hidden, no spoilers):",
     SH2: "Hebrew Semantle #{n}",
     NUM: "{name}: {n} numbers",
+    CL_pos: "Part of speech", CL_description: "Short description", CL_definition: "Dictionary definition", CL_wiki: "From Wikipedia", CL_src: "source",
     LANG: "עב", LANGT: "מעבר לעברית",
   },
 };
