@@ -9,3 +9,4 @@ semantle_guesses_*.json
 __pycache__/
 *.tmp
 _site/
+status.json
