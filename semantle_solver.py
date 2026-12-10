@@ -432,19 +432,23 @@ FINALS, NON_FINAL_END = set("ךםןףץ"), set("כמנפצ")
 
 def base_word_bonus(w: str, idx: dict, i: int) -> float:
     """0 for a normal word; negative for forms that are unlikely to be the secret."""
-    if any(c in FINALS for c in w[:-1]):
+    if _FINAL_MID.search(w):
         return -10.0                      # final letter mid-word: junk token
     pen = 0.0
     if len(w) == 2:
         pen -= 0.15
     if w[-1] in NON_FINAL_END and len(w) > 2:
         pen -= 0.1                        # e.g. ending in מ instead of ם: mostly typos/abbreviations
-    for p in PREFIXES:
-        rest = w[len(p):]
-        if w.startswith(p) and len(rest) >= 2 and idx.get(rest, 10**9) < i:
+    for k in _PREFIX_LENS:                # longest prefix first, as before
+        if len(w) - k >= 2 and w[:k] in _PREFIX_SET and idx.get(w[k:], 10**9) < i:
             pen -= 0.25                   # prefix + a more common word: an inflected form
             break
     return pen
+
+
+_FINAL_MID = re.compile("[ךםןףץ].")
+_PREFIX_SET = frozenset(PREFIXES)
+_PREFIX_LENS = sorted({len(p) for p in PREFIXES}, reverse=True)
 
 
 class Solver:
