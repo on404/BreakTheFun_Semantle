@@ -518,7 +518,8 @@
   ],
   "model_error": 2.88,
   "confirmed": true,
-  "clues": []
+  "clues": [],
+  "clue_tries": 1
  },
  {
   "date": "2026-11-30",
