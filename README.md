@@ -31,7 +31,8 @@ a guess into a score.
     word placed by how much it leans to each end;
   - a comparison of any two words or word sums;
   - two small games: **which is closer?** and **odd one out**, with the real scores shown after
-    each answer.
+    each answer, at three levels (easy, medium, hard). They start easy and move up after three
+    right answers in a row; picking a level keeps it.
 - **Browser extension** for Chrome, Edge, Brave, Opera, Firefox and Safari: the calculator in a
   toolbar popup, with the score and rank against today's word (still hidden), the nearest words,
   word sums, and your tries kept per puzzle. Select a word on any site and right-click to calculate
