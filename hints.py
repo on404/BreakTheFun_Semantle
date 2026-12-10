@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""
+Written hints for each day's word, from Hebrew Wiktionary and Hebrew Wikipedia: part of speech,
+a short description, a dictionary definition and the opening sentence of the Wikipedia article,
+from vaguest to most specific. The answer itself, and forms of it with prefixes or endings,
+is masked as ___ so no hint gives the word away.
+
+These use only Wikimedia's public APIs, never the game: so they can be added for past days too.
+Texts are CC BY-SA; the site credits the source of every hint.
+
+    python hints.py --fill site/data/answers.json     # add hints to days that have none
+    python hints.py אחריות                            # preview the hints for a word
+"""
+import json
+import re
+import sys
+import urllib.parse
+
+import requests
+
+UA = {"User-Agent": "BreakTheFun-Semantle/1.0 (+https://github.com/on404/BreakTheFun_Semantle)"}
+WIKT = "https://he.wiktionary.org/w/api.php"
+WIKI_SUMMARY = "https://he.wikipedia.org/api/rest_v1/page/summary/"
+NIQQUD = re.compile(r"[֑-ׇ]")
+PREFIXES = sorted(["ו", "ה", "ב", "ל", "מ", "ש", "כ", "וה", "וב", "ול", "ומ", "וש", "שה", "שב", "של", "מה", "לה", "בה", "כש"],
+                  key=len, reverse=True)
+MAX_LEN = 220
+
+
+def plain(text: str) -> str:
+    """Wikitext -> plain text, without niqqud."""
+    t = NIQQUD.sub("", text)
+    t = re.sub(r"<ref[^>]*?/>|<ref.*?</ref>", "", t, flags=re.S)
+    t = re.sub(r"<[^>]+>", "", t)
+    for _ in range(3):                                   # nested templates
+        t = re.sub(r"\{\{[^{}]*\}\}", "", t)
+    t = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", t)
+    t = re.sub(r"\[https?://\S+ ([^\]]+)\]", r"\1", t)
+    t = t.replace("'''", "").replace("''", "")
+    t = re.sub(r"\s+", " ", t).strip(" ,;:-–")
+    return t
+
+
+def mask(text: str, word: str) -> str:
+    """Replace the answer and its close forms (prefixed, inflected) with ___."""
+    stem = word[:-1] if len(word) > 3 and word[-1] in "הת" else word   # e.g. ממשלה / ממשלת
+    def hide(m: re.Match) -> str:
+        tok = m.group(0)
+        core = tok
+        for p in PREFIXES:
+            if core.startswith(p) and len(core) - len(p) >= 2:
+                core_wo = core[len(p):]
+                if core_wo.startswith(stem[:3]):
+                    core = core_wo
+                    break
+        if word in tok or (len(stem) >= 3 and core.startswith(stem)) or core == word:
+            return "___"
+        return tok
+    return re.sub(r"[א-ת]+", hide, text)
+
+
+def short(text: str) -> str:
+    if len(text) <= MAX_LEN:
+        return text
+    cut = text[:MAX_LEN]
+    return (cut[: cut.rfind(" ")] if " " in cut else cut) + "…"
+
+
+def wiktionary(word: str, s: requests.Session) -> dict:
+    """Part of speech (and gender) and the first definitions from Hebrew Wiktionary."""
+    r = s.get(WIKT, params={"action": "parse", "page": word, "prop": "wikitext", "redirects": 1,
+                            "format": "json", "formatversion": 2}, timeout=20)
+    data = r.json()
+    if "error" in data:
+        return {}
+    wt = data.get("parse", {}).get("wikitext", "")
+    out = {}
+    pos = re.search(r"\|\s*חלק דיבר\s*=\s*([^|\n}]+)", wt)
+    gender = re.search(r"\|\s*מין\s*=\s*([^|\n}]+)", wt)
+    if pos:
+        p = plain(pos.group(1))
+        g = plain(gender.group(1)) if gender else ""
+        out["pos"] = p + (f", {g}" if g and g not in p else "")
+    defs = []
+    for line in wt.splitlines():
+        if re.match(r"#(?![:*#])", line):                 # a definition, not an example or sub-item
+            d = plain(line.lstrip("#"))
+            if len(d) >= 4:
+                defs.append(d)
+    out["defs"] = defs[:3]
+    return out
+
+
+def wikipedia(word: str, s: requests.Session) -> dict:
+    r = s.get(WIKI_SUMMARY + urllib.parse.quote(word), timeout=20)
+    if r.status_code != 200:
+        return {}
+    d = r.json()
+    if d.get("type") == "disambiguation":
+        return {}
+    extract = NIQQUD.sub("", d.get("extract") or "")
+    first = re.split(r"(?<=[.!?])\s", extract, maxsplit=1)[0] if extract else ""
+    return {"description": NIQQUD.sub("", d.get("description") or ""), "first": first,
+            "url": (d.get("content_urls") or {}).get("desktop", {}).get("page")}
+
+
+def clues_for(word: str, s: requests.Session = None) -> list:
+    """[{kind, he, src}] from vague to specific; [] if nothing usable was found."""
+    s = s or requests.Session()
+    s.headers.update(UA)
+    wt, wp = {}, {}
+    try:
+        wt = wiktionary(word, s)
+    except Exception as e:
+        print(f"  Wiktionary: {e}", file=sys.stderr)
+    try:
+        wp = wikipedia(word, s)
+    except Exception as e:
+        print(f"  Wikipedia: {e}", file=sys.stderr)
+    wikt_src = f"https://he.wiktionary.org/wiki/{urllib.parse.quote(word)}"
+    out, seen = [], set()
+    def add(kind, text, src):
+        text = short(mask(text, word)).strip()
+        if len(text) < 3 or text in seen or text.replace("___", "").strip(" ,.;:-") == "":
+            return
+        seen.add(text)
+        out.append({"kind": kind, "he": text, "src": src})
+    if wt.get("pos"):
+        add("pos", wt["pos"], wikt_src)
+    if wp.get("description"):
+        add("description", wp["description"], wp.get("url"))
+    for d in wt.get("defs", [])[:2]:
+        add("definition", d, wikt_src)
+    if wp.get("first"):
+        add("wiki", wp["first"], wp.get("url"))
+    return out
+
+
+def fill(path: str, limit: int = 40) -> None:
+    with open(path, encoding="utf-8") as f:
+        records = json.load(f)
+    s = requests.Session()
+    s.headers.update(UA)
+    done = 0
+    for e in records:
+        if e.get("word") and "clues" not in e and done < limit:
+            e["clues"] = clues_for(e["word"], s)
+            done += 1
+            print(f"{e['date']} #{e.get('puzzle')}: {len(e['clues'])} hints")
+    if done:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(records, f, ensure_ascii=False, indent=1)
+        import os
+        os.replace(path + ".tmp", path)
+    print(f"Added hints for {done} day(s).")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--fill":
+        fill(sys.argv[2])
+    elif len(sys.argv) >= 2:
+        for w in sys.argv[1:]:
+            print(w, json.dumps(clues_for(w), ensure_ascii=False, indent=1))
+    else:
+        print(__doc__)
