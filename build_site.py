@@ -56,6 +56,15 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top
         f.write(b"BTFV" + struct.pack("<II", len(keep), V.shape[1]))
         f.write(scale.astype("<f4").tobytes())
         f.write(Q.tobytes())
+    # each day's word as its compressed vector, for the browser extension: its packed copy of the
+    # model was made earlier and doesn't have later days' words, so it fetches this (about 400 bytes)
+    os.makedirs(os.path.join(out_dir, "model", "target"), exist_ok=True)
+    pos = {w: j for j, w in enumerate(keep)}
+    for e in answers:
+        if e.get("word") in idx and e.get("puzzle") is not None and idx[e["word"]] in pos:
+            j = pos[idx[e["word"]]]
+            with open(os.path.join(out_dir, "model", "target", f"{e['puzzle']}.json"), "w") as f:
+                json.dump({"s": float(scale[j]), "q": Q[j].tolist()}, f, separators=(",", ":"))
     # each day's 1000 closest words (over the whole vocabulary, as the game ranks them),
     # so the page can rank anything typed against that day's word
     # A day's list never changes, so lists from earlier runs are reused (top_cache) when given.
