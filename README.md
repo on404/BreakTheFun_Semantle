@@ -38,7 +38,10 @@ away if that puzzle is already solved, so the extra runs cost nothing.
 - **Vector calculator** (`calc.html`): add and subtract words (`מלך - גבר + אישה`), see the
   nearest words with game-style scores and a rotatable 3D view of the vectors, or compare two
   words. Runs in the browser on the 50,000 most common words of the same model (compressed to
-  8 bits per number, about 6 MB, built by `build_site.py`).
+  8 bits per number, about 6 MB, built by `build_site.py`). Everything you type is also scored
+  against the day's word (or any past day's): score, game-style rank (999 = closest) or "cold",
+  a table of your tries, and the word as a hidden ◆ target in the 3D view. Words the game itself
+  scored that day (the solver's guesses and hint words) show the game's exact numbers.
 - **Stats** page (`stats.html`): guesses per day and how far the game's scores are from our
   model; a sudden jump there would mean the game changed its model.
 - **Last run** line: whether the latest run cracked the word, found no new word yet, or failed.

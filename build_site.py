@@ -22,7 +22,7 @@ SITE_URL = "https://on404.github.io/BreakTheFun_Semantle/"
 CALC_WORDS = 50000  # words in the calculator's in-browser model (the most common ones)
 
 
-def build_calc_model(out_dir: str, n_words: int = CALC_WORDS) -> bool:
+def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS) -> bool:
     """A small copy of the word model for the calculator page: the n most common words,
     vectors compressed to 8 bits each (one scale per word). Files:
       model/words.txt  one word per line, most common first
@@ -39,6 +39,10 @@ def build_calc_model(out_dir: str, n_words: int = CALC_WORDS) -> bool:
         print(f"Calculator model not built: {e}")
         return False
     keep = [i for i, w in enumerate(words[: n_words * 2]) if S.base_word_bonus(w, {}, i) > -1][:n_words]
+    # every day's answer must be in the calculator's word list, even a rare one
+    idx = {w: i for i, w in enumerate(words)}
+    have = set(keep)
+    keep += sorted({idx[e["word"]] for e in answers if e.get("word") in idx} - have)
     V = vecs[keep]
     scale = np.abs(V).max(axis=1) / 127.0
     Q = np.round(V / scale[:, None]).astype(np.int8)
@@ -49,7 +53,22 @@ def build_calc_model(out_dir: str, n_words: int = CALC_WORDS) -> bool:
         f.write(b"BTFV" + struct.pack("<II", len(keep), V.shape[1]))
         f.write(scale.astype("<f4").tobytes())
         f.write(Q.tobytes())
-    print(f"Calculator model: {len(keep):,} words x {V.shape[1]} dims")
+    # each day's 1000 closest words (over the whole vocabulary, as the game ranks them),
+    # so the page can rank anything typed against that day's word
+    os.makedirs(os.path.join(out_dir, "model", "top"), exist_ok=True)
+    for e in answers:
+        if e.get("word") not in idx or e.get("puzzle") is None:
+            continue
+        a = idx[e["word"]]
+        sims = vecs @ vecs[a]
+        sims[a] = -9.0
+        top = np.argpartition(-sims, 1000)[:1000]
+        top = top[np.argsort(-sims[top])]
+        with open(os.path.join(out_dir, "model", "top", f"{e['puzzle']}.json"), "w", encoding="utf-8") as f:
+            json.dump([[words[i], round(100.0 * float(sims[i]), 2)] for i in top], f, ensure_ascii=False,
+                      separators=(",", ":"))
+    print(f"Calculator model: {len(keep):,} words x {V.shape[1]} dims; top-1000 lists for "
+          f"{sum(1 for e in answers if e.get('word') in idx)} days")
     return True
 
 
@@ -132,7 +151,7 @@ def main() -> None:
                 f"  <url><loc>{SITE_URL}stats.html</loc><lastmod>{now.date().isoformat()}</lastmod>"
                 "<changefreq>daily</changefreq></url>\n</urlset>\n")
     if not args.no_calc_model:
-        build_calc_model(args.out)
+        build_calc_model(args.out, solved)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "
           f"status: {(status or {}).get('outcome')}")

@@ -47,6 +47,25 @@
   .how { color: var(--dim); font-size: 14px; }
   .how p { margin: 8px 0; }
   .loading { padding: 40px 0; text-align: center; color: var(--dim); }
+  .vs { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 18px; align-items: center; margin-top: 16px;
+        padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .vs .k { font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .vs .score { font: 600 30px var(--mono); }
+  .vs .rank { font: 13px var(--mono); color: var(--dim); }
+  .vs .rank b { color: var(--ink); }
+  .vs .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .vs .bar i { display: block; height: 100%; width: 0; background: var(--warm); border-radius: 3px; transition: width .4s; }
+  .vs .bar i.hot { background: var(--hot); }
+  .vs .bar i.win { background: var(--ok); }
+  .vs select { font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .vs .side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .vs .side button { padding: 6px 12px; font-size: 12px; }
+  .win { color: var(--ok); font-weight: 600; }
+  .tries { width: 100%; }
+  .tries td.w { direction: rtl; text-align: right; font: 500 17px var(--serif); }
+  .tries tr.best td { background: color-mix(in srgb, var(--warm) 8%, transparent); }
+  .vs .src { font: 11px var(--mono); color: var(--dim); }
+  @media (max-width: 560px) { .legend { position: static; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px 26px; } .vs { grid-template-columns: 1fr; } .vs .side { flex-direction: row; flex-wrap: wrap; align-items: center; } .vs .side select { max-width: 100%; } }
   @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .stage canvas { height: 340px; } .cmp { grid-template-columns: 1fr 1fr; } .cmp button { grid-column: span 2; } }
 </style>
 </head>
@@ -72,6 +91,15 @@
     </form>
     <div class="chips" id="chips"></div>
     <div class="msg" id="msg"></div>
+    <div class="vs" id="vs" hidden>
+      <div><div class="k" id="vsLabel">vs today's word</div><div class="score" id="vsScore">–</div></div>
+      <div class="rank" id="vsRank"></div>
+      <div class="side">
+        <select id="daySel" aria-label="Which day's word to compare with"></select>
+        <button type="button" class="ghost" id="revealBtn">Reveal the word</button>
+      </div>
+      <div class="bar"><i id="vsBar"></i></div>
+    </div>
     <div class="split">
       <div class="stage">
         <canvas id="cv" aria-label="3D view of the word vectors: drag to rotate"></canvas>
@@ -79,6 +107,7 @@
           <span style="--c: var(--cool)">+ added</span>
           <span style="--c: var(--hot)">− subtracted</span>
           <span style="--c: var(--ok)">= result</span>
+          <span style="--c: var(--warm)">◆ the day's word</span>
           <span style="--c: var(--dim)">nearest words</span>
         </div>
         <div class="help">drag to rotate · scroll to zoom</div>
@@ -89,6 +118,9 @@
       </div>
     </div>
   </section>
+
+  <h2 id="triesH" hidden>Your tries against this day's word</h2>
+  <div id="tries"></div>
 
   <h2>Compare two words</h2>
   <section class="calc">
@@ -109,6 +141,9 @@
     <p>The 3D view squeezes the 100 dimensions into the 3 that best spread out the words on screen (PCA), so
        distances in the picture are only approximate; the scores in the list are exact for this model.
        The calculator knows the 50,000 most common words.</p>
+    <p>Scores against the day's word use the same model, so they are within a couple of points of what the game
+       shows; ranks come from that word's 1,000 closest words in the full model, the way the game ranks them
+       (999 is the closest, 1000 is the word itself).</p>
   </div>
 
   <footer>
@@ -124,6 +159,9 @@
   const { $, el } = window.BTF;
   const EXAMPLES = ["מלך - גבר + אישה", "פריז - צרפת + איטליה", "מפוחית", "שמש + לילה", "מחשב - מקלדת"];
   let W = null, D = 0, N = 0, Q = null, SC = null, IDX = null;  // the model
+  let DAY = null;           // {puzzle, date, word, i, top: Map(word -> [rank, score]), floor}
+  let revealed = false;
+  const tries = new Map();  // per puzzle: [{text, score, rank}]
 
   // ---------- model ----------
   async function loadModel() {
@@ -161,10 +199,65 @@
     return out.filter(([, w]) => w);
   }
 
+  // ---------- the day's word ----------
+  function cosToDay(v) {                     // v normalised -> score x100 against the day's word
+    const o = DAY.i * D, s = SC[DAY.i]; let d = 0;
+    for (let k = 0; k < D; k++) d += Q[o + k] * v[k];
+    return 100 * d * s;
+  }
+  // game-style rank: 1000 = the word, 999 = its closest word ... 1 = its 999th; 0 = outside ("cold")
+  function rankOf(score, word) {
+    if (word === DAY.word) return 1000;
+    if (word && DAY.top.has(word)) return DAY.top.get(word)[0];
+    if (score < DAY.floor) return 0;
+    let above = 0; for (const [, sc] of DAY.top.values()) if (sc > score) above++;
+    return Math.max(1, 999 - above);
+  }
+  async function loadDay(entry) {
+    if (!entry || !IDX.has(entry.word)) { DAY = null; $("vs").hidden = true; return; }
+    const list = await window.BTF.loadJSON(`model/top/${entry.puzzle}.json`, []);
+    const top = new Map(); list.slice(0, 999).forEach(([w, sc], k) => top.set(w, [999 - k, sc]));
+    const game = new Map();   // words the game itself has scored that day (solver guesses, hint words)
+    (entry.path || []).concat(entry.ladder || []).forEach(([w, sc, rk]) => game.set(w, [sc, rk > 0 ? rk : 0]));
+    DAY = { puzzle: entry.puzzle, date: entry.date, word: entry.word, i: IDX.get(entry.word), top, game,
+            floor: list.length >= 999 ? list[998][1] : -100 };
+    revealed = false; $("revealBtn").textContent = "Reveal the word";
+    $("vs").hidden = false;
+    showTries();
+  }
+  function showScore(score, rank, fromGame) {
+    const win = rank === 1000;
+    $("vsLabel").textContent = `vs puzzle #${DAY.puzzle}` + (revealed ? ` (${DAY.word})` : "");
+    $("vsScore").textContent = win ? "100.00" : score.toFixed(2);
+    const rk = $("vsRank"); rk.replaceChildren();
+    if (win) rk.append(el("span", "win", "🎉 That's the word!"));
+    else if (rank > 0) rk.append("Rank ", el("b", null, rank + "/1000"), rank >= 990 ? " · very close" : rank >= 900 ? " · close" : " · in the top 1000");
+    else rk.append("Cold: outside the word's 1,000 closest");
+    rk.append(el("div", "src", win ? "" : fromGame ? "the game's own score for this word" : "estimate from our model (about ±2.5)"));
+    const bar = $("vsBar"); bar.className = win ? "win" : rank >= 900 ? "hot" : "";
+    bar.style.width = (win ? 100 : rank > 0 ? 25 + rank * 0.07 : Math.max(2, Math.min(24, score / 2))) + "%";
+  }
+  function showTries() {
+    const list = (tries.get(DAY.puzzle) || []).slice().sort((a, b) => b.score - a.score);
+    $("triesH").hidden = !list.length;
+    const box = $("tries"); box.replaceChildren();
+    if (!list.length) return;
+    const t = el("table", "tries"), head = el("tr");
+    ["Input", "Score", "Rank"].forEach((h) => head.append(el("th", null, h)));
+    t.append(head);
+    list.forEach((x, k) => {
+      const tr = el("tr", k === 0 ? "best" : null), w = el("td", "w", x.text); w.lang = "he";
+      tr.append(w, el("td", "mono", x.score.toFixed(2)), el("td", "mono", x.rank === 1000 ? "🎉" : x.rank > 0 ? x.rank + "/1000" : "cold"));
+      t.append(tr);
+    });
+    box.append(t);
+  }
+
   // ---------- calculation ----------
   let scene = null;
   function fail(text) {
     const msg = $("msg"); msg.className = "msg err"; msg.dir = "ltr"; msg.textContent = text;
+    if (DAY) { $("vsScore").textContent = "–"; $("vsRank").textContent = ""; $("vsBar").style.width = "0"; }
     $("results").replaceChildren(); scene = null;
   }
   function calculate(text) {
@@ -187,7 +280,7 @@
       w.onclick = () => { $("expr").value = W[i]; go(); };
       li.append(el("span", "n", k + 1), w, el("span", "s", s.toFixed(2))); ol.append(li);
     });
-    msg.dir = "rtl";
+    msg.dir = terms.length > 1 ? "rtl" : "ltr";
     msg.textContent = terms.length > 1
       ? `${terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("")} ≈ ${W[top[0][0]]} (${top[0][1].toFixed(2)})`
       : `Words closest to ${terms[0][1]}`;
@@ -195,6 +288,19 @@
     const pts = terms.map(([s, w]) => ({ v: vec(IDX.get(w)), label: w, sign: s > 0 ? "+" : "−", kind: s > 0 ? "plus" : "minus" }));
     if (terms.length > 1) pts.push({ v: r, label: "תוצאה", sign: "=", kind: "result" });
     top.slice(0, 8).forEach(([i], k) => pts.push({ v: vec(i), label: W[i], kind: "near", rank: k }));
+    if (DAY) {
+      const single = terms.length === 1 && terms[0][0] > 0 ? terms[0][1] : null;
+      const fromGame = single && single !== DAY.word && DAY.game.has(single) ? DAY.game.get(single) : null;
+      const exact = single && DAY.top.has(single) ? DAY.top.get(single)[1] : null;
+      const score = single === DAY.word ? 100 : fromGame ? fromGame[0] : exact != null ? exact : cosToDay(r);
+      const rank = fromGame ? fromGame[1] : rankOf(score, single);
+      showScore(score, rank, !!fromGame);
+      const key = DAY.puzzle, list = tries.get(key) || [];
+      const pretty = terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("");
+      if (!list.some((x) => x.text === pretty)) list.push({ text: pretty, score, rank });
+      tries.set(key, list); showTries();
+      pts.push({ v: vec(DAY.i), label: revealed ? DAY.word : "?", kind: "target", rank: -1 });
+    }
     scene = project(pts);
     try { history.replaceState(null, "", "#" + encodeURIComponent(text)); } catch (e) { /* ignore */ }
   }
@@ -239,7 +345,7 @@
       const f = cam / (cam - z2);
       return { x: w / 2 + x1 * R * f, y: h / 2 - y1 * R * f, z: z2, f };
     };
-    const col = { plus: css("--cool"), minus: css("--hot"), result: css("--ok"), near: css("--dim") };
+    const col = { plus: css("--cool"), minus: css("--hot"), result: css("--ok"), near: css("--dim"), target: css("--warm") };
     const line = css("--line"), ink = css("--ink"), bg = css("--bg");
     // faint axes through the origin
     ctx.lineWidth = 1; ctx.strokeStyle = line;
@@ -252,7 +358,13 @@
     items.forEach((it) => {
       const c = col[it.kind], a = 0.45 + 0.55 * Math.min(1, Math.max(0, (it.s.z + 1.2) / 2.4));
       ctx.globalAlpha = a;
-      if (it.kind !== "near") {                 // arrow from the origin
+      if (it.kind === "target") {              // the day's word: a ringed diamond
+        const r0 = 8 * it.s.f;
+        ctx.fillStyle = c; ctx.strokeStyle = bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(it.s.x, it.s.y - r0); ctx.lineTo(it.s.x + r0, it.s.y); ctx.lineTo(it.s.x, it.s.y + r0);
+        ctx.lineTo(it.s.x - r0, it.s.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(it.s.x, it.s.y, r0 + 5, 0, 7); ctx.stroke();
+      } else if (it.kind !== "near") {          // arrow from the origin
         ctx.strokeStyle = c; ctx.lineWidth = it.kind === "result" ? 3 : 2;
         ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(it.s.x, it.s.y); ctx.stroke();
         const ang = Math.atan2(it.s.y - O.y, it.s.x - O.x), L = 9;
@@ -273,6 +385,8 @@
       ctx.font = `${big ? 800 : 500} ${size}px "Frank Ruhl Libre", serif`;
       ctx.direction = "rtl"; ctx.textAlign = "center";
       const tw = ctx.measureText(it.label).width, signW = it.sign ? size * 0.9 : 0;
+      const lx = Math.max(tw / 2 + signW + 4, Math.min(w - tw / 2 - 4, it.s.x));
+      it.s = { ...it.s, x: lx };
       const bx = { x0: it.s.x - tw / 2 - signW, x1: it.s.x + tw / 2, y0: it.s.y - 10 - size, y1: it.s.y - 6 };
       if (!big && boxes.some((b) => bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0)) return;
       boxes.push(bx);
@@ -312,7 +426,26 @@
       ` · ${b} is #${rank + 1} closest to ${a} among the 50,000 words` + (rank < 1000 ? " (in its top 1000, like the game's ranks)" : ""));
   };
 
-  loadModel().then(() => {
+  $("revealBtn").onclick = () => {
+    if (!DAY) return;
+    revealed = !revealed;
+    $("revealBtn").textContent = revealed ? "Hide the word" : "Reveal the word";
+    go();
+  };
+  async function setupDays() {
+    const data = await window.BTF.loadJSON("data/answers.json", []);
+    const days = (Array.isArray(data) ? data : []).filter((e) => e.word && IDX.has(e.word))
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+    const sel = $("daySel"); sel.replaceChildren();
+    days.forEach((e) => { const o = el("option", null, `#${e.puzzle} · ${window.BTF.fmtDate(e.date)}`); o.value = e.puzzle; sel.append(o); });
+    const now = new Set([window.BTF.todayUTC(), window.BTF.dateIn(window.BTF.IL)]);
+    const pick = days.find((e) => now.has(e.date)) || days[0];
+    if (pick) sel.value = pick.puzzle;
+    sel.onchange = async () => { await loadDay(days.find((e) => String(e.puzzle) === sel.value)); go(); };
+    await loadDay(pick);
+  }
+
+  loadModel().then(setupDays).then(() => {
     const start = decodeURIComponent(location.hash.slice(1)) || EXAMPLES[0];
     $("expr").value = start; go(); requestAnimationFrame(frame);
   }).catch(() => {
