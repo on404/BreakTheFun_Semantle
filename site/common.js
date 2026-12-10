@@ -75,7 +75,7 @@
   }
   function applyThemeColor() {
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.content = currentTheme() === "light" ? "#f6f4ef" : "#0f1012";
+    if (m) m.content = currentTheme() === "light" ? "#f3f5fb" : "#161a2e";
   }
   document.addEventListener("DOMContentLoaded", () => {
     applyThemeColor();
@@ -88,6 +88,57 @@
       document.dispatchEvent(new CustomEvent("themechange"));
     };
   });
+
+  // ---- "Break friend game": visitors ask for another game to crack ----------
+  // Put the address that should receive requests here. While it is empty, requests open as a
+  // pre-filled GitHub issue on the repo instead (GitHub emails the owner about new issues).
+  const CONTACT_EMAIL = "";
+  const ISSUES = "https://github.com/on404/BreakTheFun_Semantle/issues/new";
+  function friendGame() {
+    const foot = document.querySelector("footer");
+    if (!foot || document.getElementById("friendBtn")) return;
+    const sec = el("section", "friend");
+    const txt = el("div"); txt.append(el("p", null, t("F2")));
+    const open = el("button", null, t("F1")); open.type = "button"; open.id = "friendBtn";
+    sec.append(txt, open);
+    foot.before(sec);
+
+    const dlg = el("dialog", "friendDlg"); dlg.setAttribute("aria-labelledby", "friendT");
+    const form = el("form"); form.method = "dialog"; form.noValidate = true;
+    const h = el("h3", null, t("F1")); h.id = "friendT";
+    const field = (id, label, tag = "input") => {
+      const wrap = el("label", "fld"), inp = el(tag); inp.id = id; inp.name = id; inp.dir = "auto";
+      wrap.append(el("span", null, label), inp); return [wrap, inp];
+    };
+    const [f1, name] = field("fgName", t("F4")); name.required = true; name.maxLength = 80; name.autocomplete = "off";
+    const [f2, link] = field("fgLink", t("F5")); link.type = "url"; link.placeholder = "https://"; link.dir = "ltr";
+    const [f3, note] = field("fgNote", t("F6"), "textarea"); note.rows = 3; note.maxLength = 1000;
+    const err = el("div", "ferr"); err.setAttribute("role", "alert");
+    const how = el("p", "fhow", CONTACT_EMAIL ? t("F10") : t("F11"));
+    const row = el("div", "frow");
+    const send = el("button", null, CONTACT_EMAIL ? t("F7") : t("F12")); send.type = "submit"; send.value = "send";
+    const cancel = el("button", "ghost", t("F8")); cancel.type = "button"; cancel.onclick = () => dlg.close();
+    row.append(send, cancel);
+    form.append(h, el("p", "fsub", t("F2")), f1, f2, f3, err, how, row);
+    dlg.append(form); document.body.append(dlg);
+
+    open.onclick = () => { err.textContent = ""; dlg.showModal(); name.focus(); };
+    name.oninput = () => { err.textContent = ""; };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const game = name.value.trim();
+      if (!game) { err.textContent = t("F9"); name.focus(); return; }
+      const subject = `Break friend game: ${game}`;
+      const body = [`${t("F13")}: ${game}`, link.value.trim() && `${t("F14")}: ${link.value.trim()}`,
+                    note.value.trim() && `${t("F15")}:\n${note.value.trim()}`, "", t("F16")].filter((x) => x !== "" && x !== false).join("\n");
+      const url = CONTACT_EMAIL
+        ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+        : `${ISSUES}?title=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      if (CONTACT_EMAIL) location.href = url; else window.open(url, "_blank", "noopener");
+      dlg.close(); form.reset(); toast(t("F17"));
+    };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", friendGame); else friendGame();
 
   // installable app + works offline with the last data it saw
   if ("serviceWorker" in navigator && location.protocol === "https:") {
