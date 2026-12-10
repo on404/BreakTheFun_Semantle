@@ -105,12 +105,31 @@ def wiktionary(word: str, s: requests.Session) -> dict:
     return out
 
 
-def wikipedia(word: str, s: requests.Session) -> dict:
-    r = s.get(WIKI_SUMMARY + urllib.parse.quote(word), timeout=20)
+WIKI_API = "https://he.wikipedia.org/w/api.php"
+
+
+def _wiki_summary(title: str, s: requests.Session) -> dict:
+    r = s.get(WIKI_SUMMARY + urllib.parse.quote(title), timeout=20)
     if r.status_code != 200:
         return {}
     d = r.json()
-    if d.get("type") == "disambiguation":
+    return {} if d.get("type") == "disambiguation" else d
+
+
+def wikipedia(word: str, s: requests.Session) -> dict:
+    d = _wiki_summary(word, s)
+    if not d:
+        # No plain article: look for one titled "<word> (topic)" or "<word> <something>".
+        r = s.get(WIKI_API, params={"action": "query", "list": "search", "srsearch": f'intitle:"{word}"',
+                                    "srlimit": 10, "format": "json", "formatversion": 2}, timeout=20)
+        titles = [h["title"] for h in r.json().get("query", {}).get("search", [])] if r.ok else []
+        good = [t for t in titles if re.fullmatch(re.escape(word) + r" \([^)]+\)", t)]
+        good += [t for t in titles if t.startswith(word + " ") and t not in good and len(t.split()) <= 3]
+        for t in good[:2]:
+            d = _wiki_summary(t, s)
+            if d:
+                break
+    if not d:
         return {}
     extract = NIQQUD.sub("", d.get("extract") or "")
     first = re.split(r"(?<=[.!?])\s", extract, maxsplit=1)[0] if extract else ""
@@ -172,16 +191,6 @@ def fill(path: str, limit: int = 40) -> None:
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--fill":
         fill(sys.argv[2])
-    elif len(sys.argv) >= 3 and sys.argv[1] == "--debug":
-        ses = requests.Session(); ses.headers.update(UA)
-        for w in sys.argv[2:]:
-            wt = _wikt_page(w, ses)
-            print(f"== {w}: wiktionary page {len(wt)} chars:", repr(wt[:400]))
-            r = ses.get(WIKT, params={"action": "query", "list": "search", "srsearch": w, "srlimit": 5, "format": "json", "formatversion": 2}, timeout=20)
-            print("   search:", [h["title"] for h in r.json().get("query", {}).get("search", [])])
-            r = ses.get(WIKI_SUMMARY + urllib.parse.quote(w), timeout=20)
-            d = r.json() if r.status_code == 200 else {}
-            print("   wikipedia:", r.status_code, d.get("type"), repr((d.get("description") or ""))[:80], repr((d.get("extract") or "")[:120]))
     elif len(sys.argv) >= 2:
         for w in sys.argv[1:]:
             print(w, json.dumps(clues_for(w), ensure_ascii=False, indent=1))
