@@ -139,7 +139,7 @@
     $("vsScore").textContent = win ? "100.00" : score.toFixed(2);
     const rk = $("vsRank"); rk.replaceChildren();
     if (win) rk.append(el("span", "win", t("C7")));
-    else if (rank > 0) rk.append(...tn("C8", { rank: el("b", null, rank + "/1000") }), rank >= 990 ? t("C9") : rank >= 900 ? t("C10") : t("C11"));
+    else if (rank > 0) rk.append(...tn("C8", { rank: el("b", null, String(rank)) }), rank >= 990 ? t("C9") : rank >= 900 ? t("C10") : t("C11"));
     else rk.append(t("C12"));
     rk.append(el("div", "src", win ? "" : fromGame ? t("C13") : t("C14")));
     const bar = $("vsBar"); bar.className = win ? "win" : rank >= 900 ? "hot" : "";

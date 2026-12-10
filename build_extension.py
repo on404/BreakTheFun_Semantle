@@ -15,7 +15,8 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "extension")
-FONTS = [f"rubik-{s}-{w}-normal.woff2" for s in ("hebrew", "latin") for w in (400, 700, 800)]
+FONTS = ([f"rubik-hebrew-{w}-normal.woff2" for w in (400, 700, 800)]
+         + [f"rubik-latin-{w}-normal-{p}.woff2" for w in (400, 700, 800) for p in ("core", "rest")])
 
 
 def manifest_for(browser: str) -> dict:
@@ -36,7 +37,12 @@ def stage(site: str, dest: str, browser: str) -> None:
     os.makedirs(os.path.join(dest, "model"), exist_ok=True)
     for f in ("words.txt", "vecs.bin"):
         shutil.copyfile(os.path.join(site, "model", f), os.path.join(dest, "model", f))
-    shutil.copyfile(os.path.join(site, "i18n.js"), os.path.join(dest, "i18n.js"))
+    # both languages: the popup switches language in place. The built site keeps one file per
+    # language, so take the full file from the source folder when the built one is gone
+    texts = os.path.join(site, "i18n.js")
+    if not os.path.exists(texts):
+        texts = os.path.join(HERE, "site", "i18n.js")
+    shutil.copyfile(texts, os.path.join(dest, "i18n.js"))
     os.makedirs(os.path.join(dest, "fonts"), exist_ok=True)
     css = []
     for block in open(os.path.join(site, "fonts", "fonts.css"), encoding="utf-8").read().split("@font-face")[1:]:

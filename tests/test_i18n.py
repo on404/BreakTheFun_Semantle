@@ -38,7 +38,7 @@ def test_same_placeholders_and_tags(key):
 
 def used_keys():
     keys = set()
-    for name in ("index.html", "calc.html", "stats.html", "common.js", "explain.js"):
+    for name in ("index.html", "calc.html", "calc.js", "stats.html", "privacy.html", "common.js", "explain.js"):
         s = open(os.path.join(SITE, name), encoding="utf-8").read()
         keys |= set(re.findall(r'data-i18n(?:-html|-aria|-title|-ph)?="(\w+)"', s))
         keys |= set(re.findall(r'\bt\("([A-Z][A-Za-z_0-9]*)"', s))

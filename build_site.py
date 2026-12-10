@@ -44,7 +44,8 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top
     keep += sorted({idx[e["word"]] for e in answers if e.get("word") in idx} - have)
     # ...and every word used in the calculator page's examples and placeholders
     import re
-    page = open(os.path.join(out_dir, "calc.html"), encoding="utf-8").read()
+    page = "".join(open(os.path.join(out_dir, n), encoding="utf-8").read()       # page and its script
+                   for n in ("calc.html", "calc.js") if os.path.exists(os.path.join(out_dir, n)))
     example_words = set(re.findall(r"[א-ת]{2,}", " ".join(re.findall(r"EXAMPLES = \[(.*?)\];", page, re.S)
                                                          + re.findall(r'placeholder="([^"]*)"', page))))
     keep += sorted({idx[w] for w in example_words if w in idx} - set(keep))
@@ -101,12 +102,30 @@ HE_DAYS = ["יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום �
 HE_MONTHS = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"]
 
 
-def he_texts(site_dir: str) -> dict:
-    """The Hebrew interface texts from i18n.js (each is a JSON string literal)."""
+def texts(site_dir: str, lang: str = "he") -> dict:
+    """The interface texts of one language from i18n.js (each is a JavaScript string literal)."""
     src = open(os.path.join(site_dir, "i18n.js"), encoding="utf-8").read()
-    he = src[src.index("he: {"):src.index("en: {")]
+    part = src[src.index("he: {"):src.index("en: {")] if lang == "he" else src[src.index("en: {"):]
     import ast   # the texts are JavaScript strings in "double" or 'single' quotes
-    return {k: ast.literal_eval(v) for k, v in re.findall(r"""\b([A-Z][A-Za-z_0-9]*): ("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""", he)}
+    return {k: ast.literal_eval(v) for k, v in re.findall(r"""\b([A-Z][A-Za-z_0-9]*): ("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""", part)}
+
+
+def he_texts(site_dir: str) -> dict:
+    return texts(site_dir, "he")
+
+
+def split_i18n(out_dir: str) -> None:
+    """One texts file per language (i18n.he.js, i18n.en.js) instead of both in i18n.js, so a page
+    downloads only the language it shows. The Hebrew file also carries the English text of any key
+    that has no Hebrew yet, the same fallback the page used before."""
+    src = os.path.join(out_dir, "i18n.js")
+    if not os.path.exists(src):
+        return
+    he, en = texts(out_dir, "he"), texts(out_dir, "en")
+    for lang, d in (("he", {**en, **he}), ("en", en)):
+        with open(os.path.join(out_dir, f"i18n.{lang}.js"), "w", encoding="utf-8") as f:
+            f.write(f"window.I18N = {{{lang}: " + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "};\n")
+    os.remove(src)
 
 
 def he_date(iso: str) -> str:            # like the page's own Hebrew date: "יום ה׳, 10 בדצמ׳ 2026"
@@ -241,19 +260,38 @@ def version_assets(out_dir: str) -> str:
                 d.update(f.read())
         return d.hexdigest()[:10]
 
-    assets = [a for a in ("style.css", "common.js", "i18n.js", "explain.js", "fonts/fonts.css", "manifest.webmanifest")
+    split_i18n(out_dir)
+    assets = [a for a in ("style.css", "common.js", "i18n.he.js", "i18n.en.js", "explain.js", "calc.js", "fonts/fonts.css", "manifest.webmanifest")
               if os.path.exists(os.path.join(out_dir, a))]
-    ver = {a: h(a) for a in assets}
     model = h("model/words.txt", "model/vecs.bin") if os.path.exists(os.path.join(out_dir, "model", "vecs.bin")) else ""
-    pages = [p for p in ("index.html", "calc.html", "stats.html", "privacy.html") if os.path.exists(os.path.join(out_dir, p))]
+    calc = os.path.join(out_dir, "calc.js")     # the calculator's script fetches the model itself
+    if model and os.path.exists(calc):
+        js = open(calc, encoding="utf-8").read()
+        for f in ("words.txt", "vecs.bin"):
+            js = js.replace(f'fetch("model/{f}")', f'fetch("model/{f}?v={model}")')
+        open(calc, "w", encoding="utf-8").write(js)
+    ver = {a: h(a) for a in assets}
+    pages = [p for p in os.listdir(out_dir) if p.endswith(".html") and not p.startswith("google")]
+    he_js, en_js = f"i18n.he.js?v={ver.get('i18n.he.js', '')}", f"i18n.en.js?v={ver.get('i18n.en.js', '')}"
+    # the language was settled by the first script in <head> (<html lang>): fetch that file early, then
+    # run it exactly where i18n.js used to be, before common.js
+    pick = f'(document.documentElement.lang==="en"?"{en_js}":"{he_js}")'
+    early = f'<script>(function(){{var l=document.createElement("link");l.rel="preload";l.as="script";l.href={pick};document.head.appendChild(l)}})()</script>\n</head>'
+    load = f"<script>document.write('<script src=\"'+{pick}+'\"><\\/script>')</script>"
     for p in pages:
         path = os.path.join(out_dir, p)
         page = open(path, encoding="utf-8").read()
+        if re.search(r'<script src="i18n\.js(?:\?v=[^"]*)?"></script>', page):
+            page = re.sub(r'<script src="i18n\.js(?:\?v=[^"]*)?"></script>', lambda m: load, page, count=1)
+            page = page.replace("</head>", early, 1)
         for a, v in ver.items():
             page = re.sub(r'((?:src|href)=")' + re.escape(a) + r'(?:\?v=[^"]*)?"', lambda m: f'{m.group(1)}{a}?v={v}"', page)
         if model:
             for f in ("words.txt", "vecs.bin"):
                 page = page.replace(f'fetch("model/{f}")', f'fetch("model/{f}?v={model}")')
+                page = page.replace(f'href="model/{f}"', f'href="model/{f}?v={model}"')   # early download
+        else:
+            page = re.sub(r'<link rel="preload" href="model/[^"]*" as="fetch" crossorigin>\n', "", page)
         open(path, "w", encoding="utf-8").write(page)
     # not the pages: they change every night (new puzzle) and are always fetched fresh anyway, while a
     # new cache name would make every visitor download the 5 MB word model again
