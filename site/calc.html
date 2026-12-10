@@ -151,6 +151,12 @@
   .plane canvas { display: block; width: 100%; height: 420px; }
   .gtabs { display: flex; gap: 8px; flex-wrap: wrap; }
   .gtabs button[aria-pressed=false] { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .glevels { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 12px; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--panel2); border-radius: 999px; }
+  .seg button { background: transparent; color: var(--dim); padding: 6px 14px; font-size: 14px; }
+  .seg button[aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .15); }
+  .glevels .xs-dim { font-size: 13px; }
+  #gOut.up { font-weight: 700; color: var(--ok); }
   .gq { margin: 16px 0 10px; font-size: 16px; }
   .gq b { font: 800 26px var(--serif); background: var(--tile); color: var(--tile-ink); padding: 0 10px; border-radius: 8px; }
   .gopts { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -260,6 +266,14 @@
     <div class="gtabs" role="group">
       <button type="button" id="gCloser" aria-pressed="true" data-i18n="K21">Which is closer?</button>
       <button type="button" id="gOdd" aria-pressed="false" data-i18n="K22">Odd one out</button>
+    </div>
+    <div class="glevels">
+      <div class="seg" role="group" aria-label="Difficulty" data-i18n-aria="L1">
+        <button type="button" id="gl-easy" aria-pressed="true" data-i18n="L2">Easy</button>
+        <button type="button" id="gl-medium" aria-pressed="false" data-i18n="L3">Medium</button>
+        <button type="button" id="gl-hard" aria-pressed="false" data-i18n="L4">Hard</button>
+      </div>
+      <span class="xs-dim" id="gLevelNote" data-i18n="L6">Starts easy and moves up by itself after 3 right answers in a row. Pick a level to stay on it.</span>
     </div>
     <div class="gq" id="gQ" aria-live="polite"></div>
     <div class="gopts" id="gOpts"></div>
@@ -561,46 +575,91 @@
   let GAME = "closer", G = null, gOk = 0, gN = 0;
   // everyday nouns, so the games use words people know (not inflected forms or names)
   const GAME_WORDS = "כלב חתול סוס פרה עז כבש חמור אריה נמר זאב שועל דוב פיל קוף זברה ארנב עכבר נחש צב צפרדע דג כריש לוויתן דולפין תמנון ציפור נשר יונה תרנגול ברווז ינשוף תוכי דבורה נמלה פרפר זבוב יתוש עכביש לחם חלב גבינה ביצה בשר עוף אורז פסטה פיצה מרק סלט עוגה עוגייה שוקולד גלידה דבש סוכר מלח פלפל תפוח בננה תפוז לימון ענבים אבטיח תות עגבנייה מלפפון גזר בצל שום אדמה קפה תה מיץ יין בירה מים ראש יד רגל עין אוזן אף פה שן לשון לב בטן גב כתף ברך אצבע שיער עור עצם דם מוח אבא אמא אח אחות סבא סבתא דוד דודה בן בת תינוק ילד ילדה נער אישה גבר חבר שכן מורה רופא שוטר חייל טבח נהג טייס צייר זמר שחקן סופר עורך מהנדס חקלאי דייג בית חדר מטבח מקלחת מיטה כיסא שולחן ארון דלת חלון קיר תקרה רצפה מנורה מראה שטיח כרית שמיכה מקרר תנור כיריים כוס צלחת סכין מזלג כפית סיר מחבת עיר כפר רחוב כביש גשר נמל שדה יער הר גבעה עמק נהר אגם ים חוף מדבר אי מערה סלע חול אבן עץ פרח דשא עלה שורש שמש ירח כוכב שמיים ענן גשם שלג רוח סערה ברק רעם קשת ערפל חורף קיץ אביב סתיו בוקר ערב לילה מכונית אוטובוס רכבת מטוס אונייה סירה אופניים אופנוע משאית מונית מסוק טיל חולצה מכנסיים שמלה חצאית מעיל כובע נעל גרב כפפה צעיף חגורה משקפיים טבעת שעון תיק ארנק שמחה עצב כעס פחד אהבה שנאה קנאה גאווה בושה תקווה געגוע בדידות כדורגל כדורסל טניס שחייה ריצה אגרוף שחמט גיטרה פסנתר כינור תוף חליל שיר מנגינה ריקוד ספר עט עיפרון מחברת מכתב עיתון מחשב טלפון מצלמה מסך מקלדת כסף בנק מחיר שוק חנות קניון מסעדה מוזיאון ספרייה גן אוניברסיטה אדום כחול ירוק צהוב שחור לבן סגול ורוד כתום אפור זהב ברזל נחושת זכוכית פלסטיק נייר בד מלך מלכה נסיך נסיכה מלחמה שלום צבא נשק חרב מגן טירה".split(" ");
-  let pool = null;
+  let pool = null, S = null, PN = 0;
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
-  const sim = (i, j) => cosv(vec(i), vec(j));
-  const closest = (a, n) => pool.filter((j) => j !== a).map((j) => [j, sim(a, j)]).sort((x, y) => y[1] - x[1]).slice(0, n);
-  function newRound() {
-    pool = pool || GAME_WORDS.filter((w) => IDX.has(w)).map((w) => IDX.get(w));
-    $("gOut").textContent = ""; $("gOut").className = "msg"; G = null;
-    for (let tries = 0; tries < 40 && !G; tries++) {
-      const a = pick(pool), near = closest(a, 8).filter(([, s]) => s > 40);
-      if (GAME === "closer") {
-        if (!near.length) continue;
-        const [c1, s1] = pick(near);
-        const far = pool.filter((j) => j !== a && j !== c1 && sim(a, j) < s1 - 15);
-        if (!far.length) continue;
-        G = { kind: "closer", a, opts: shuffle([c1, pick(far)]), ans: c1 };
-        $("gQ").replaceChildren(...window.BTF.tn("K29", { word: Object.assign(el("b", null, W[a]), { lang: "he" }) }));
-      } else {
-        const tight = near.filter(([, s]) => s > 55);
-        if (tight.length < 2) continue;
-        const two = shuffle(tight.map(([j]) => j)).slice(0, 2);
-        if (sim(two[0], two[1]) < 50) continue;
-        const three = [a, ...two];
-        const odd = pool.filter((j) => !three.includes(j) && three.every((x) => sim(x, j) < 12));
-        if (!odd.length) continue;
-        const opts = shuffle(three.concat([pick(odd)]));
-        const avg = opts.map((i) => opts.filter((j) => j !== i).reduce((s, j) => s + sim(i, j), 0) / 3);
-        G = { kind: "odd", opts, avg, ans: opts[avg.indexOf(Math.min(...avg))] };
-        $("gQ").textContent = t("K30");
+  // pool positions p, q -> score between the two words (all pairs worked out once)
+  const sm = (p, q) => S[p * PN + q];
+  const sim = (i, j) => cosv(vec(i), vec(j));   // by word number, for showing the scores
+  function setupPool() {
+    pool = GAME_WORDS.filter((w) => IDX.has(w)).map((w) => IDX.get(w)); PN = pool.length;
+    const V = pool.map((i) => norm(vec(i))); S = new Float32Array(PN * PN);
+    for (let p = 0; p < PN; p++) for (let q = p; q < PN; q++) { let d = 0; for (let k = 0; k < D; k++) d += V[p][k] * V[q][k]; S[p * PN + q] = S[q * PN + p] = 100 * d; }
+  }
+  const nearestP = (p, from, to) => [...Array(PN).keys()].filter((q) => q !== p).sort((x, y) => sm(p, y) - sm(p, x)).slice(from, to);
+
+  // ---- difficulty: easy / medium / hard. Starts easy and moves up after 3 right answers in a
+  // row, until the player picks a level, which then stays.
+  const LEVELS = ["easy", "medium", "hard"];
+  // which is closer: the close word scores at least `min`; the gap between the two options is in
+  // [gapLo, gapHi); the other option scores at least `farMin` (on hard both options are related)
+  const CLOSER = { easy: { min: 50, gapLo: 30, gapHi: 999, farMin: -99 }, medium: { min: 38, gapLo: 14, gapHi: 30, farMin: 5 },
+                   hard: { min: 30, gapLo: 3, gapHi: 12, farMin: 20 } };
+  // odd one out: the three belong together (each pair at least `group`); the odd word's best
+  // score with any of them is in [oddLo, oddHi); and its average is lower than the next by [mLo, mHi)
+  const ODD = { easy: { group: 50, oddLo: -99, oddHi: 15, mLo: 22, mHi: 999 }, medium: { group: 42, oddLo: 8, oddHi: 30, mLo: 10, mHi: 22 },
+                hard: { group: 38, oddLo: 22, oddHi: 50, mLo: 3, mHi: 10 } };
+  let LEVEL = "easy", AUTO = true, streak = 0;
+  function roundCloser(L) {
+    for (let tries = 0; tries < 400; tries++) {
+      const a = Math.floor(Math.random() * PN), c1 = pick(nearestP(a, 0, 11)), s1 = sm(a, c1);
+      if (s1 < L.min) continue;
+      const far = [];
+      for (let q = 0; q < PN; q++) { const g = s1 - sm(a, q); if (q !== a && q !== c1 && g >= L.gapLo && g < L.gapHi && sm(a, q) >= L.farMin) far.push(q); }
+      if (far.length) return { kind: "closer", a: pool[a], opts: shuffle([pool[c1], pool[pick(far)]]), ans: pool[c1] };
+    }
+    return null;
+  }
+  function roundOdd(L) {
+    for (let tries = 0; tries < 1500; tries++) {
+      const a = Math.floor(Math.random() * PN), near = nearestP(a, 0, 9).filter((q) => sm(a, q) >= L.group);
+      if (near.length < 2) continue;
+      const two = shuffle(near.slice()).slice(0, 2);
+      if (sm(two[0], two[1]) < L.group) continue;
+      const three = [a, ...two], cand = [];
+      for (let q = 0; q < PN; q++) { if (three.includes(q)) continue; const best = Math.max(...three.map((x) => sm(x, q))); if (best >= L.oddLo && best < L.oddHi) cand.push(q); }
+      for (const o of shuffle(cand).slice(0, 25)) {
+        const four = three.concat([o]);
+        const avg = four.map((p) => four.filter((q) => q !== p).reduce((s, q) => s + sm(p, q), 0) / 3);
+        const srt = avg.slice().sort((x, y) => x - y), m = srt[1] - srt[0];
+        if (avg.indexOf(srt[0]) === 3 && m >= L.mLo && m < L.mHi) {
+          const order = shuffle([0, 1, 2, 3]);
+          return { kind: "odd", opts: order.map((k) => pool[four[k]]), avg: order.map((k) => avg[k]), ans: pool[o] };
+        }
       }
     }
+    return null;
+  }
+  function newRound() {
+    if (!pool) setupPool();
+    $("gOut").textContent = ""; $("gOut").className = "msg";
+    G = GAME === "closer" ? roundCloser(CLOSER[LEVEL]) : roundOdd(ODD[LEVEL]);
+    if (GAME === "closer" && G) $("gQ").replaceChildren(...window.BTF.tn("K29", { word: Object.assign(el("b", null, W[G.a]), { lang: "he" }) }));
+    else if (G) $("gQ").textContent = t("K30");
     const box = $("gOpts"); box.replaceChildren();
     if (!G) return;
     G.done = false;
     G.opts.forEach((i, k) => { const b = el("button", null, W[i]); b.type = "button"; b.lang = "he"; b.onclick = () => answer(k); box.append(b); });
   }
+  function showLevel() {
+    LEVELS.forEach((lv) => $("gl-" + lv).setAttribute("aria-pressed", lv === LEVEL));
+  }
+  function setLevel(lv, byPlayer) {
+    LEVEL = lv; if (byPlayer) AUTO = false; streak = 0; showLevel();
+    $("gLevelNote").textContent = byPlayer ? "" : t("L6");
+    if (W) newRound();
+  }
+  LEVELS.forEach((lv) => { $("gl-" + lv).onclick = () => setLevel(lv, true); });
   function answer(k) {
     if (!G || G.done) return;
     G.done = true; gN++;
     const right = G.opts[k] === G.ans; if (right) gOk++;
+    streak = right ? streak + 1 : 0;
+    let levelUp = "";
+    if (AUTO && streak >= 3 && LEVEL !== "hard") {      // 3 right in a row: one level up, next round
+      LEVEL = LEVELS[LEVELS.indexOf(LEVEL) + 1]; streak = 0; showLevel();
+      levelUp = " " + t("L5", { level: t({ easy: "L2", medium: "L3", hard: "L4" }[LEVEL]) });
+    }
     const btns = [...$("gOpts").children];
     btns.forEach((b, j) => {
       b.disabled = true;
@@ -609,7 +668,8 @@
       if (G.opts[j] === G.ans) b.classList.add("good"); else if (j === k) b.classList.add("badc");
     });
     const out = $("gOut"); out.className = "msg";
-    out.textContent = (right ? t("K31") : t("K32")) + " " + (G.kind === "closer" ? t("K33", { word: W[G.a] }) : t("K34"));
+    out.textContent = (right ? t("K31") : t("K32")) + " " + (G.kind === "closer" ? t("K33", { word: W[G.a] }) : t("K34")) + levelUp;
+    if (levelUp) out.classList.add("up");
     $("gScore").textContent = t("K35", { ok: gOk, n: gN });
   }
   function setGame(kind) { GAME = kind; $("gCloser").setAttribute("aria-pressed", kind === "closer"); $("gOdd").setAttribute("aria-pressed", kind === "odd"); if (W) newRound(); }
