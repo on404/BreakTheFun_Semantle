@@ -2,12 +2,15 @@ name: Crack today's word
 
 on:
   schedule:
-    # The game switches to a new word at 00:00 UTC (02:00 Israel winter time, 03:00 summer).
-    # GitHub can delay or skip scheduled runs, so there are backup runs; each one exits
-    # straight away if today's word is already solved.
+    # GitHub schedules run in UTC only, so 00:01 Israel time needs two entries:
+    - cron: "1 21 * * *"   # 00:01 Israel summer time (UTC+3)
+    - cron: "1 22 * * *"   # 00:01 Israel winter time (UTC+2)
+    # The site's code switches words at 00:00 UTC (02:00/03:00 Israel), so if it still shows
+    # yesterday's puzzle at 00:01 Israel time, these runs pick up the new one.
     - cron: "1 0 * * *"    # 00:01 UTC
-    - cron: "37 0 * * *"   # backup
+    - cron: "37 0 * * *"   # backup (GitHub sometimes delays or skips scheduled runs)
     - cron: "13 2 * * *"   # backup
+    # Every run checks the puzzle number first and exits straight away if it's already solved.
   workflow_dispatch: {}    # "Run workflow" button in the Actions tab
 
 permissions:
@@ -60,17 +63,20 @@ jobs:
           if git diff --cached --quiet; then
             echo "No change."
           else
-            git commit -m "Word for $(date -u +%F)"
+            git commit -m "Word of the day ($(date -u +%FT%H:%MZ))"
             git pull --rebase --autostash
             git push
           fi
 
       - uses: actions/configure-pages@v5
         if: always()
+      - name: Build the website
+        if: always()
+        run: python build_site.py site _site
       - uses: actions/upload-pages-artifact@v3
         if: always()
         with:
-          path: site
+          path: _site
       - uses: actions/deploy-pages@v4
         id: deployment
         if: always()

@@ -38,6 +38,7 @@ HEADERS = {
     "X-SH-Version": "2023-09-10",
     "User-Agent": "Mozilla/5.0 (semantle-solver)",
 }
+FIRST_PUZZLE_DATE = dt.date(2022, 2, 21)  # puzzle #1 (FIRST_DATE in the site's common/consts.py)
 HEB_WORD = re.compile(r"^[א-ת]{2,24}$")
 
 # Varied starting words: different domains, so the first scores spread out.
@@ -700,16 +701,23 @@ def main() -> None:
                          "if today is already solved there, and exits with code 1 if not solved")
     args = ap.parse_args()
 
-    # The site starts a new word at 00:00 UTC.
-    day = dt.datetime.now(dt.timezone.utc).date().isoformat()
-    if args.record and any(e.get("date") == day and e.get("word")
-                           for e in read_records(args.record)):
-        print(f"{day} is already solved in {args.record}; nothing to do.")
-        return
-
     global COLOR
     COLOR = _setup_console()
     api = SemantleAPI(delay=args.delay)
+
+    # Which day's puzzle is the site showing right now? Puzzle #1 was 2022-02-21, so the
+    # puzzle number gives the game's own date, whatever the clock or time zone says.
+    hints = api.page_hints()
+    if hints and hints.get("puzzle"):
+        day = (FIRST_PUZZLE_DATE + dt.timedelta(days=hints["puzzle"] - 1)).isoformat()
+    else:
+        day = dt.datetime.now(dt.timezone.utc).date().isoformat()  # the site's code uses UTC days
+    print(f"The site is showing puzzle #{(hints or {}).get('puzzle', '?')} ({day})")
+    if args.record and any(e.get("date") == day and e.get("word")
+                           for e in read_records(args.record)):
+        print(f"{day} is already solved in {args.record}; nothing to do "
+              "(the site hasn't switched to a new word yet, or it was solved earlier).")
+        return
 
     if args.fasttext and not args.vectors:
         args.vectors = "wiki.he.vec"
@@ -723,7 +731,6 @@ def main() -> None:
         words, vecs = load_site_model(os.path.dirname(os.path.abspath(__file__)), api.s)
     print(f"Model: {len(words):,} words")
 
-    hints = api.page_hints()
     if hints and "closest1" in hints:
         num = f"Puzzle #{hints['puzzle']}: " if "puzzle" in hints else ""
         print(f"{num}the closest word scores {hints['closest1']}, "

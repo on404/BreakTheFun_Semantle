@@ -8,3 +8,4 @@ wiki.he.vec*
 semantle_guesses_*.json
 __pycache__/
 *.tmp
+_site/
