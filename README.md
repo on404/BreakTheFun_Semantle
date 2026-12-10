@@ -50,6 +50,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | `build_site.py` | Generates the static site, RSS feed, sitemap, status page, and the calculator's 50,000-word model (~6 MB) |
 | `hints.py` | Fetches and sanitizes written meaning hints from Hebrew Wiktionary and Wikipedia |
 | `check_data.py` | Validates `answers.json` integrity before saving |
+| `import_guesses.py` | Adds days the nightly run missed from your local solver logs (`python import_guesses.py semantle_guesses_*.json`) |
 | `watch_game.py` | Detects structural changes in the game's page and scripts |
 | `notify.py` | Optional Telegram notification sender |
 | `extension/`, `build_extension.py` | Browser extension source and packaging script for each browser |
