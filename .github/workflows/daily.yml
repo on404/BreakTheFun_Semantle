@@ -5,8 +5,9 @@ on:
     # GitHub schedules run in UTC only, so 00:01 Israel time needs two entries:
     - cron: "1 21 * * *"   # 00:01 Israel summer time (UTC+3)
     - cron: "1 22 * * *"   # 00:01 Israel winter time (UTC+2)
-    # The site's code switches words at 00:00 UTC (02:00/03:00 Israel), so if it still shows
-    # yesterday's puzzle at 00:01 Israel time, these runs pick up the new one.
+    # The game's own code switches words at 00:00 UTC (02:00 Israel in winter, 03:00 in summer), so at
+    # 00:01 Israel time it still shows yesterday's puzzle and the two runs above find nothing new.
+    # These are the runs that crack the new word:
     - cron: "1 0 * * *"    # 00:01 UTC
     - cron: "37 0 * * *"   # backup (GitHub sometimes delays or skips scheduled runs)
     - cron: "13 2 * * *"   # backup

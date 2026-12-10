@@ -26,13 +26,13 @@
   const fmtDate = (iso) => (DATE_FMT ||= new Intl.DateTimeFormat(LOCALE,
     { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })).format(new Date(iso + "T00:00:00Z"));
 
-  function msToNextRun() { // until the next 00:01 Israel time
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: IL, hour12: false,
-      hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-    const since = ((+p.hour % 24) * 3600 + +p.minute * 60 + +p.second) * 1000;
-    let ms = 60000 - since;
-    if (ms <= 0) ms += 86400000;
-    return ms;
+  // The game picks a new word at 00:00 UTC (02:00 Israel in winter, 03:00 in summer), so the solver's
+  // useful runs are the ones after that. Until the next of them (the schedule in daily.yml, UTC):
+  const RUNS_UTC = [[0, 1], [0, 37], [2, 13]];
+  function msToNextRun(now = Date.now()) {
+    const day = 86400000, start = now - (now % day);
+    const next = RUNS_UTC.map(([h, m]) => start + (h * 60 + m) * 60000).map((t) => (t > now ? t : t + day));
+    return Math.min(...next) - now;
   }
 
   // per-browser memory (hint progress, theme); may be unavailable, so never required
