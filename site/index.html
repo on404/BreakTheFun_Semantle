@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/frank-ruhl-libre-hebrew-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebSite", "name": "BreakTheFun · סמנטעל",
  "alternateName": ["Hebrew Semantle answer", "סמנטעל תשובה", "סמנטעל רמז", "סמנטעל פתרון"],
@@ -34,57 +34,56 @@
   <header>
     <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
     <nav>
-      <a href="calc.html">Calculator</a>
-      <a href="stats.html">Stats</a>
-      <a href="feed.xml" title="RSS feed: get each new word in your feed reader">RSS</a>
-      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+      <a href="calc.html" data-i18n="H1">Calculator</a>
+      <a href="stats.html" data-i18n="H2">Stats</a>
+      <a href="feed.xml" title="RSS feed: get each new word in your feed reader" data-i18n-title="H4">RSS</a>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     </nav>
   </header>
   <div class="status" id="status" hidden></div>
 
   <h1 class="he" lang="he" dir="rtl">סמנטעל: התשובה של היום</h1>
   <p class="intro" lang="he" dir="rtl">הפתרון היומי לסמנטעל: בכל חצות המערכת פותרת עבורכם אוטומטית את המילה הסודית, כדי שתוכלו לחזור לישון. תקועים על 998/1000 כבר שעה? קחו רמזים הדרגתיים. התשובה הסופית מוסתרת למניעת ספוילרים – תלחצו רק אם באמת נשברתם.</p>
-  <noscript><p class="intro">Latest solved: puzzle #{{PUZZLE}} ({{DATE}}). Turn on JavaScript to see hints and the word.</p></noscript>
+  <noscript><p class="intro" lang="he" dir="rtl">הפתרון האחרון: חידה #{{PUZZLE}} ({{DATE}}). הפעילו JavaScript כדי לראות רמזים ואת המילה.</p></noscript>
 
   <section id="today" class="today hidden" aria-live="polite">
-    <div class="meta" id="meta">Loading…</div>
+    <div class="meta" id="meta" data-i18n="H7">Loading…</div>
     <div id="body"></div>
   </section>
 
   <section id="pathSec" class="hidden">
-    <h2>How it got there</h2>
+    <h2 data-i18n="H22">How it got there</h2>
     <ol class="path" id="path"></ol>
   </section>
 
   <section>
-    <h2>Archive</h2>
-    <div id="archive"><div class="empty">Loading…</div></div>
+    <h2 data-i18n="H23">Archive</h2>
+    <div id="archive"><div class="empty" data-i18n="H7">Loading…</div></div>
   </section>
 
   <footer>
-    <p>The solver reads the scores the game returns, compares them with a public twin of the game's
-       word2vec model, and picks each next guess to narrow the possibilities as fast as possible.
-       Hint words are checked against the game itself: their ranks are the game's own.</p>
-    <p>Unofficial. <a href="https://semantle.ishefi.com/">Hebrew Semantle</a> is by ishefi; the word model recipe is
-       <a href="https://github.com/Iddoyadlin/hebrew-w2v">hebrew-w2v</a> by Iddo Yadlin.
-       Source: <a href="https://github.com/on404/BreakTheFun_Semantle">on404/BreakTheFun_Semantle</a>.</p>
+    <p data-i18n="H44"></p>
+    <p data-i18n-html="H45"></p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="i18n.js"></script>
 <script src="common.js"></script>
 <script>
 (function () {
   "use strict";
-  const { $, el, fmtDate, dateIn, IL, todayUTC, msToNextRun, store, toast, loadJSON } = window.BTF;
+  const { $, el, fmtDate, dateIn, IL, todayUTC, msToNextRun, store, toast, loadJSON, t, LOCALE, applyI18n } = window.BTF;
+  applyI18n();
 
   function stat(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
 
   // ---- hints: words climbing the game's own top-1000, then letters ----------
   function hintSteps(entry) {
     const steps = (entry.ladder || []).map(([w, score, rank]) => ({
-      label: `A word ranked ${rank}/1000`, value: w, note: `score ${Number(score).toFixed(2)}`, he: true }));
-    steps.push({ label: "Number of letters", value: String([...entry.word].length) });
-    steps.push({ label: "First letter", value: [...entry.word][0], he: true });
+      label: t("H15", { rank }), value: w, note: t("H16", { score: Number(score).toFixed(2) }), he: true }));
+    steps.push({ label: t("H17"), value: String([...entry.word].length) });
+    steps.push({ label: t("H18"), value: [...entry.word][0], he: true });
     return steps;
   }
 
@@ -105,7 +104,7 @@
         list.append(li);
       });
       btn.hidden = shown >= steps.length;
-      btn.textContent = shown ? `Another hint (${shown}/${steps.length})` : `Get a hint (${steps.length} steps, closest last)`;
+      btn.textContent = shown ? t("H14", { shown, n: steps.length }) : t("H13", { n: steps.length });
     };
     btn.onclick = () => { shown++; store.set(key, shown); draw(); };
     wrap.append(list, btn);
@@ -120,8 +119,8 @@
     try {
       if (navigator.share) { await navigator.share({ title: "סמנטעל #" + entry.puzzle, text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url);
-      toast("Copied: spoiler-free, ready to paste");
-    } catch (e) { if (e && e.name !== "AbortError") toast("Couldn't share from this browser"); }
+      toast(t("H36"));
+    } catch (e) { if (e && e.name !== "AbortError") toast(t("H37")); }
   }
 
   function renderToday(entry) {
@@ -132,7 +131,7 @@
       meta.append(el("span", null, fmtDate(dateIn(IL))));
       const p = el("div", "pending");
       const big = el("div", "big", "--:--:--");
-      p.append(el("div", "tag", "Today's word hasn't been cracked yet. Next attempt in"), big);
+      p.append(el("div", "tag", t("H34")), big);
       body.append(p);
       const tick = () => {
         const ms = msToNextRun();
@@ -142,33 +141,33 @@
       tick(); setInterval(tick, 1000);
       return;
     }
-    const m1 = el("span"); m1.append("Puzzle ", el("strong", null, entry.puzzle != null ? "#" + entry.puzzle : "?"));
+    const m1 = el("span"); m1.append(t("H8") + " ", el("strong", null, entry.puzzle != null ? "#" + entry.puzzle : "?"));
     meta.append(m1, el("span", null, fmtDate(entry.date)));
-    if (entry.solved_at) meta.append(el("span", null, "solved " + entry.solved_at.slice(11, 16) + " UTC"));
+    if (entry.solved_at) meta.append(el("span", null, t("H9", { time: entry.solved_at.slice(11, 16) })));
 
     if (!entry.word) {
       box.classList.remove("hidden");
-      body.append(el("div", "pending tag", "Not cracked yet today. The solver will try again soon."));
+      body.append(el("div", "pending tag", t("H35")));
       return;
     }
     const w = el("div", "word", entry.word);
     w.lang = "he"; w.setAttribute("aria-hidden", "true");
     const bar = el("div", "revealbar");
-    const btn = el("button", null, "Reveal the word");
+    const btn = el("button", null, t("H10"));
     btn.onclick = () => {
       const hidden = box.classList.toggle("hidden");
       $("pathSec").classList.toggle("hidden", hidden || !(entry.path || []).length);
       w.setAttribute("aria-hidden", hidden ? "true" : "false");
-      btn.textContent = hidden ? "Reveal the word" : "Hide it again";
+      btn.textContent = hidden ? t("H10") : t("H11");
     };
-    const sh = el("button", "ghost", "Share"); sh.onclick = () => share(entry);
+    const sh = el("button", "ghost", t("H12")); sh.onclick = () => share(entry);
     bar.append(btn, sh);
     body.append(w, bar);
     renderHints(entry, body);
     const stats = el("div", "stats");
     const h = entry.hints || {};
-    stats.append(stat("Guesses", entry.guesses ?? "–"), stat("Closest word", h.closest1 ?? "–"),
-                 stat("1000th closest", h.closest1000 ?? "–"));
+    stats.append(stat(t("H19"), entry.guesses ?? "–"), stat(t("H20"), h.closest1 ?? "–"),
+                 stat(t("H21"), h.closest1000 ?? "–"));
     body.append(stats);
     renderPath(entry);
   }
@@ -190,27 +189,27 @@
 
   function renderArchive(entries) {
     const box = $("archive"); box.replaceChildren();
-    if (!entries.length) { box.append(el("div", "empty", "Nothing here yet: past days appear here.")); return; }
-    const t = el("table"), head = el("tr");
-    ["Date", "Puzzle", "Guesses", "Word (click to show)"].forEach((h) => head.append(el("th", null, h)));
-    t.append(head);
+    if (!entries.length) { box.append(el("div", "empty", t("H33"))); return; }
+    const tbl = el("table"), head = el("tr");
+    ["H24", "H25", "H26", "H27"].forEach((h) => head.append(el("th", null, t(h))));
+    tbl.append(head);
     entries.forEach((e) => {
       const tr = el("tr"); tr.id = String(e.puzzle);
       const wc = el("td");
       if (e.word) {
-        const s = el("span", "aw", e.word); s.lang = "he"; s.title = "Click to show";
+        const s = el("span", "aw", e.word); s.lang = "he"; s.title = t("H28");
         s.tabIndex = 0; s.setAttribute("role", "button");
         const show = () => s.classList.add("shown");
         s.onclick = show; s.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") show(); };
         wc.append(s);
-        if (e.confirmed === true) wc.append(el("span", "badge ok", e.missed ? "from the game" : "✓ confirmed"));
-        if (e.confirmed === false) wc.append(el("span", "badge bad", "game says: " + (e.site_word || "?")));
-      } else wc.append(el("span", "tag", "not cracked"));
+        if (e.confirmed === true) wc.append(el("span", "badge ok", e.missed ? t("H30") : t("H29")));
+        if (e.confirmed === false) wc.append(el("span", "badge bad", t("H31", { word: e.site_word || "?" })));
+      } else wc.append(el("span", "tag", t("H32")));
       tr.append(el("td", null, fmtDate(e.date)), el("td", "mono", e.puzzle != null ? "#" + e.puzzle : "–"),
                 el("td", "mono", e.guesses ?? "–"), wc);
-      t.append(tr);
+      tbl.append(tr);
     });
-    box.append(t);
+    box.append(tbl);
   }
 
   // ---- what the last run did ----------------------------------------------
@@ -218,11 +217,10 @@
     if (!st || !st.outcome) return;
     const box = $("status");
     const when = st.checked_at ? new Date(st.checked_at) : null;
-    const at = when ? when.toLocaleString(undefined, { timeZone: IL, hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) + " (Israel)" : "";
-    const words = { solved: "cracked the new word", already_solved: "checked, no new word yet",
-                    not_solved: "still working on it", error: "problem" };
+    const at = when ? when.toLocaleString(LOCALE, { timeZone: IL, hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "";
+    const words = { solved: t("H39"), already_solved: t("H40"), not_solved: t("H41"), error: t("H42") };
     box.className = "status " + (st.outcome === "error" ? "bad" : st.outcome === "not_solved" ? "warn" : "ok");
-    box.replaceChildren(el("span", "dot"), el("span", null, `Last run ${at}: ${words[st.outcome] || st.outcome}`));
+    box.replaceChildren(el("span", "dot"), el("span", null, t("H38", { at, what: words[st.outcome] || st.outcome })));
     if (st.outcome === "error" || st.outcome === "not_solved") box.append(el("span", "msg", st.message || ""));
     box.hidden = false;
   }

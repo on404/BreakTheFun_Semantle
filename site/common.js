@@ -11,7 +11,7 @@
   const IL = "Asia/Jerusalem";
   const todayUTC = () => new Date().toISOString().slice(0, 10);
   const dateIn = (tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const fmtDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined,
+  const fmtDate = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(LOCALE,
     { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
   function msToNextRun() { // until the next 00:01 Israel time
@@ -28,6 +28,30 @@
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { /* ignore */ } },
   };
+
+  // ---- language: Hebrew by default, English on request (remembered per browser)
+  const LANG = store.get("lang") === "en" ? "en" : "he";
+  const LOCALE = LANG === "he" ? "he-IL" : undefined;
+  const DICT = (window.I18N || {})[LANG] || {};
+  const raw = (key) => DICT[key] ?? ((window.I18N || {}).en || {})[key] ?? key;
+  function t(key, p = {}) { return raw(key).replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)); }
+  // like t(), but values may be elements (returns a list for .append(...))
+  function tn(key, p = {}) {
+    const s = raw(key), out = []; let last = 0;
+    s.replace(/\{(\w+)\}/g, (m, k, off) => { out.push(s.slice(last, off), k in p ? p[k] : m); last = off + m.length; return m; });
+    out.push(s.slice(last));
+    return out.filter((x) => x !== "");
+  }
+  function applyI18n(root = document) {
+    root.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = t(e.dataset.i18n); });
+    root.querySelectorAll("[data-i18n-html]").forEach((e) => { e.innerHTML = raw(e.dataset.i18nHtml); });
+    root.querySelectorAll("[data-i18n-aria]").forEach((e) => e.setAttribute("aria-label", t(e.dataset.i18nAria)));
+    root.querySelectorAll("[data-i18n-title]").forEach((e) => e.setAttribute("title", t(e.dataset.i18nTitle)));
+    root.querySelectorAll("[data-i18n-ph]").forEach((e) => e.setAttribute("placeholder", t(e.dataset.i18nPh)));
+    const lb = document.getElementById("langBtn");
+    if (lb) { lb.textContent = t("LANG"); lb.setAttribute("aria-label", t("LANGT")); lb.title = t("LANGT");
+      lb.onclick = () => { store.set("lang", LANG === "he" ? "en" : "he"); location.reload(); }; }
+  }
 
   let toastTimer;
   function toast(msg) {
@@ -69,5 +93,6 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
-  window.BTF = { $, el, IL, todayUTC, dateIn, fmtDate, msToNextRun, store, toast, loadJSON, currentTheme };
+  window.BTF = { $, el, IL, todayUTC, dateIn, fmtDate, msToNextRun, store, toast, loadJSON, currentTheme,
+                 LANG, LOCALE, t, tn, applyI18n };
 })();

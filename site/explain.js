@@ -6,7 +6,9 @@
 //   rank: {rank, floor, closest} | null              game-style rank info against the target
 (function () {
   "use strict";
-  const { el } = window.BTF;
+  const { el, t, tn } = window.BTF;
+  // a formula: translated name, then the maths kept left-to-right so numbers never reorder
+  const eq = (name, math, ...more) => { const e = el("span", "xs-eq"); const m = el("bdi", "xs-math", math); m.dir = "ltr"; m.append(...more); e.append(name + " = ", m); return e; };
   const f = (x, d = 4) => (Object.is(Math.round(x * 10 ** d), -0) ? 0 : x).toFixed(d);
   const NS = "http://www.w3.org/2000/svg";
   const svg = (tag, attrs, text) => {
@@ -60,42 +62,40 @@
     const score = 100 * cos;
     const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
     const isSum = o.parts.length > 1 || o.parts[0].sign < 0;
-    const guessName = isSum ? "your sum" : o.parts[0].word;
+    const guessName = isSum ? t("X3") : o.parts[0].word;
     const scale = Math.max(...a.map(Math.abs), ...b.map(Math.abs), 1e-9);
 
     // readout for hovering a dimension (shared by all strips)
-    const readout = el("div", "xs-readout", "Point at any square to see its numbers.");
+    const readout = el("div", "xs-readout", t("X13"));
     const show = (i) => {
       box.querySelectorAll(".xs-cell.hl").forEach((c) => c.classList.remove("hl"));
-      if (i == null) { readout.textContent = "Point at any square to see its numbers."; return; }
+      if (i == null) { readout.textContent = t("X13"); return; }
       box.querySelectorAll(`.xs-cell[data-i="${i}"]`).forEach((c) => c.classList.add("hl"));
-      readout.replaceChildren(el("b", null, `Number ${+i + 1} of ${D}`),
-        `   ${guessName}: ${f(a[i])}   ×   ${o.target.label}: ${f(b[i])}   =   ${f(prod[i], 5)}` +
-        (prod[i] > 0 ? "  (pulls together)" : prod[i] < 0 ? "  (pulls apart)" : ""));
+      const line = el("bdi", null, `${guessName}: ${f(a[i])}   ×   ${o.target.label}: ${f(b[i])}   =   ${f(prod[i], 5)}`);
+      readout.replaceChildren(el("b", null, t("X14", { i: +i + 1 })), "   ", line,
+        prod[i] > 0 ? "  " + t("X15") : prod[i] < 0 ? "  " + t("X16") : "");
     };
     box.onpointerover = (e) => { const c = e.target.closest(".xs-cell"); if (c) show(c.dataset.i); };
     box.onpointerleave = () => show(null);
 
     let n = 1;
     const intro = el("p", "xs-lead");
-    intro.append("How ", he(isSum ? o.parts.map((t, k) => (k ? (t.sign > 0 ? " + " : " − ") : t.sign > 0 ? "" : "− ") + t.word).join("") : o.parts[0].word),
-      " gets its score against ", he(o.target.label), ", step by step. These are the real numbers from the model.");
+    intro.append(...tn("X1", { word: he(isSum ? o.parts.map((q, k) => (k ? (q.sign > 0 ? " + " : " − ") : q.sign > 0 ? "" : "− ") + q.word).join("") : o.parts[0].word),
+                               target: he(o.target.label) }));
     box.append(intro);
 
     // 1. what a vector is: the words typed, and the day's word
-    box.append(step(n++, `A word is a list of ${D} numbers`,
-      p("The model turns every word into ", String(D), " numbers (a vector), learned from which words appear near each other on Wikipedia. ",
-        "No single number means anything on its own; what matters is how two lists line up. Red squares are positive numbers, blue are negative, and the stronger the colour the bigger the number."),
+    box.append(step(n++, t("X4"),
+      p(t("X5")),
       ...o.parts.map((t) => strip(t.word, t.v, scale, { sign: isSum ? t.sign : 0, he: true })),
       strip(o.target.label, b, scale, { he: o.target.he })));
 
     // 2. word sums
     if (isSum) {
-      box.append(step(n++, "Adding and subtracting words",
-        p("A word sum works number by number: the first numbers are added or subtracted together, then the second ones, and so on. ",
-          "The result is a new list of ", String(D), " numbers that isn't any one word, just a direction in the space of meanings."),
+      box.append(step(n++, t("X6"),
+        p(t("X7")),
         ...o.parts.map((t) => strip(t.word, t.v, scale, { sign: t.sign, he: true })),
-        strip("= your sum", a, scale, { note: `its length is ${f(na, 3)}; a single word's is 1.000` })));
+        strip(t("X8"), a, scale, { note: t("X9", { n: f(na, 3) }) })));
     }
 
     // 2. multiply
@@ -103,53 +103,50 @@
     const order = prod.map((x, i) => [x, i]).sort((x, y) => y[0] - x[0]);
     const tops = order.slice(0, 3).map(([x, i]) => `#${i + 1} (${f(x, 4)})`).join(", ");
     const bots = order.slice(-2).reverse().map(([x, i]) => `#${i + 1} (${f(x, 4)})`).join(", ");
-    box.append(step(n++, "Multiply them, number by number",
-      p("Line the two lists up and multiply the first number by the first, the second by the second, and so on. ",
-        "Where both numbers have the same sign the product is positive (red): on that dimension the words agree. Where the signs differ it is negative (blue): they disagree. ",
-        "Point at a square to see the numbers behind it."),
+    box.append(step(n++, t("X10"),
+      p(t("X11")),
       strip(guessName, a, scale, { he: !isSum }),
       strip(o.target.label, b, scale, { he: o.target.he }),
-      strip("× products", prod, pscale),
+      strip(t("X12"), prod, pscale),
       readout,
-      p(el("span", "xs-dim", `Strongest agreement: numbers ${tops}. Strongest disagreement: ${bots}.`))));
+      p(el("span", "xs-dim", t("X17", { top: tops, bottom: bots })))));
 
     // 3. add up
     const pos = prod.filter((x) => x > 0).reduce((s, x) => s + x, 0);
     const neg = -prod.filter((x) => x < 0).reduce((s, x) => s + x, 0);
     const m = Math.max(pos, neg, 1e-9);
     const bars = el("div", "xs-bars");
-    [["pulls together", pos, "plus", "+"], ["pulls apart", neg, "minus", "−"]].forEach(([t, v, cls, sg]) => {
+    [[t("X20"), pos, "plus", "+"], [t("X21"), neg, "minus", "−"]].forEach(([label, v, cls, sg]) => {
       const r = el("div", "xs-bar");
       const fill = el("i", cls); fill.style.width = (v / m) * 100 + "%";
-      r.append(el("span", null, t), el("span", "xs-track"), el("span", "xs-val", sg + f(v)));
+      r.append(el("span", null, label), el("span", "xs-track"), el("span", "xs-val", sg + f(v)));
       r.children[1].append(fill);
       bars.append(r);
     });
-    box.append(step(n++, "Add up all the products: the dot product",
-      p(`All ${D} products added together give one number, the dot product. Agreeing dimensions push it up, disagreeing ones pull it down.`),
+    box.append(step(n++, t("X18"),
+      p(t("X19")),
       bars,
-      p(el("span", "xs-eq", `dot product = ${f(pos)} − ${f(neg)} = ${f(dot)}`))));
+      p(eq(t("X22"), `${f(pos)} − ${f(neg)} = ${f(dot)}`))));
 
     // 4. cosine
-    box.append(step(n++, "Divide by the lengths: the cosine",
-      p("Longer lists would give bigger dot products just for being long, so the dot product is divided by the length of each vector ",
-        "(the square root of the sum of its squared numbers). What's left only depends on the direction the two vectors point, and is between −1 and 1."),
-      p(el("span", "xs-eq", `cosine = ${f(dot)} ÷ (${f(na, 3)} × ${f(nb, 3)}) = ${f(cos)}`)),
-      isSum ? p(el("span", "xs-dim", "Each single word has length 1 in this model; your sum doesn't, which is why dividing matters here.")) : ""));
+    box.append(step(n++, t("X23"),
+      p(t("X24")),
+      p(eq(t("X25"), `${f(dot)} ÷ (${f(na, 3)} × ${f(nb, 3)}) = ${f(cos)}`)),
+      isSum ? p(el("span", "xs-dim", t("X26"))) : ""));
 
     // 5. score
-    const sc5 = p(el("span", "xs-eq", `score = ${f(cos)} × 100 = `), el("b", "xs-score", score.toFixed(2)));
-    const parts5 = [p("Semantle shows the cosine times 100, rounded to two decimals. 100 means the very same direction (the same word); 0 means unrelated; negative means the words point in opposite directions."), sc5];
+    const sc5 = p(eq(t("X29"), `${f(cos)} × 100 = `, el("b", "xs-score", score.toFixed(2))));
+    const parts5 = [p(t("X28")), sc5];
     if (o.gameScore != null && Math.abs(o.gameScore - score) >= 0.01) {
-      parts5.push(p(el("span", "xs-dim", `The game's own score for this word was ${o.gameScore.toFixed(2)}. Our copy of the model is a separate training run of the same recipe, so its numbers differ by a couple of points.`)));
+      parts5.push(p(el("span", "xs-dim", t("X30", { score: o.gameScore.toFixed(2) }))));
     }
-    box.append(step(n++, "Times 100: the score you see in the game", ...parts5));
+    box.append(step(n++, t("X27"), ...parts5));
 
     // 6. angle, exact in the plane of the two vectors
     const W = 340, H = 200, R = 120, ox = angle > 90 ? 150 : 30, oy = 160;
     const th = (angle * Math.PI) / 180;
     const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "xs-angle", role: "img",
-      "aria-label": `The two vectors drawn ${angle.toFixed(1)} degrees apart` });
+      "aria-label": t("X33", { angle: angle.toFixed(1) }) });
     const bx = ox + R, by = oy, ax = ox + R * Math.cos(th), ay = oy - R * Math.sin(th);
     g.append(svg("line", { x1: ox, y1: oy, x2: bx, y2: by, class: "xs-vb" }),
              svg("line", { x1: ox, y1: oy, x2: ax, y2: ay, class: "xs-va" }),
@@ -162,13 +159,12 @@
       g.append(svg("text", { x: (ox + ax) / 2, y: oy + 22, "text-anchor": "middle", class: "xs-t" }, "cos θ = " + f(cos, 2)));
     }
     const lb = svg("text", { x: bx + 4, y: by + 5, "text-anchor": "start", class: "xs-t xs-tl" }, o.target.label);
-    const la = svg("text", { x: ax, y: ay - 8, "text-anchor": "middle", class: "xs-t xs-tl" }, isSum ? "your sum" : o.parts[0].word);
+    const la = svg("text", { x: ax, y: ay - 8, "text-anchor": "middle", class: "xs-t xs-tl" }, isSum ? t("X3") : o.parts[0].word);
     g.append(lb, la);
     g.append(svg("circle", { cx: ox, cy: oy, r: 3, class: "xs-o" }));
-    box.append(step(n++, "What the cosine looks like: an angle",
-      p("Any two vectors, however many numbers they have, lie flat in one plane, so this drawing is exact: the two arrows really are ",
-        el("b", null, "θ = " + angle.toFixed(1) + "°"), " apart. The cosine is how far one arrow reaches along the other (the dotted line): ",
-        "close words point almost the same way (small angle, cosine near 1), unrelated words are near 90° (cosine near 0)."),
+    const ang = el("b", null, "θ = " + angle.toFixed(1) + "°"); ang.dir = "ltr";
+    box.append(step(n++, t("X31"),
+      p(...tn("X32", { angle: ang })),
       g));
 
     // 7. rank
@@ -176,22 +172,21 @@
       const { rank, floor, closest } = o.rank;
       const VW = Math.max(300, Math.min(640, box.clientWidth - 40));
       const lo = Math.min(-10, Math.floor(score) - 5), hi = 100, X = (v) => 16 + ((v - lo) / (hi - lo)) * (VW - 32);
-      const s7 = svg("svg", { viewBox: `0 0 ${VW} 84`, width: VW, class: "xs-line", role: "img", "aria-label": "Where the score falls among the word's closest words" });
+      const s7 = svg("svg", { viewBox: `0 0 ${VW} 84`, width: VW, class: "xs-line", role: "img", "aria-label": t("X42") });
       const youX = X(Math.max(lo, Math.min(100, score)));
       s7.append(svg("line", { x1: X(lo), x2: X(hi), y1: 40, y2: 40, class: "xs-axis" }),
                 svg("rect", { x: X(floor), y: 32, width: Math.max(2, X(closest) - X(floor)), height: 16, rx: 4, class: "xs-band" }),
-                svg("text", { x: Math.min((X(floor) + X(closest)) / 2, VW - 175), y: 22, "text-anchor": "middle", class: "xs-t" }, "1,000 closest"),
+                svg("text", { x: Math.min((X(floor) + X(closest)) / 2, VW - 175), y: 22, "text-anchor": "middle", class: "xs-t" }, t("X39")),
                 svg("circle", { cx: X(100), cy: 40, r: 5, class: "xs-target" }),
-                svg("text", { x: X(100) + 4, y: 22, "text-anchor": "end", class: "xs-t" }, "100 = the word"),
+                svg("text", { x: X(100) + 4, y: 22, "text-anchor": "end", class: "xs-t" }, t("X40")),
                 svg("line", { x1: youX, x2: youX, y1: 30, y2: 58, class: "xs-you" }),
-                svg("text", { x: Math.min(Math.max(youX, 34), VW - 120), y: 76, "text-anchor": "middle", class: "xs-t xs-youT" }, "you: " + (o.gameScore ?? score).toFixed(2)),
+                svg("text", { x: Math.min(Math.max(youX, 34), VW - 120), y: 76, "text-anchor": "middle", class: "xs-t xs-youT", direction: window.BTF.LANG === "he" ? "rtl" : "ltr" }, t("X41", { score: (o.gameScore ?? score).toFixed(2) })),
                 ...[0, 50].filter((v) => Math.abs(X(v) - youX) > 46).map((v) => svg("text", { x: X(v), y: 62, "text-anchor": "middle", class: "xs-t" }, String(v))));
-      const txt = rank === 1000 ? "It's the word itself, so the rank is 1000."
-        : rank > 0 ? `That puts it at rank ${rank}/1000: ${999 - rank} of the word's closest words score higher.`
-        : `That is below all of them (the 1,000th scores ${floor.toFixed(2)}), so the game calls it "cold" and shows no rank.`;
-      box.append(step(n++, "From score to rank",
-        p("The game also sorts every word in its vocabulary by score against the secret word and gives the 1,000 closest a rank: 999 for the closest, down to 1. ",
-          `For this word they score between ${floor.toFixed(2)} and ${closest.toFixed(2)} in our model. `, txt),
+      const txt = rank === 1000 ? t("X36")
+        : rank > 0 ? t("X37", { rank, n: 999 - rank })
+        : t("X38", { score: floor.toFixed(2) });
+      box.append(step(n++, t("X34"),
+        p(t("X35", { low: floor.toFixed(2), high: closest.toFixed(2) }), " ", txt),
         s7));
     }
   }

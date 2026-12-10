@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
 <link rel="alternate" type="application/rss+xml" title="BreakTheFun · סמנטעל" href="feed.xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
 <style>
   :root { --c-guess: #4f7cff; --c-err: #cf8f12; }
   :root[data-theme="light"] { --c-guess: #2f5ce0; --c-err: #b7790a; }
@@ -43,50 +43,52 @@
   <header>
     <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
     <nav>
-      <a href="./">Today</a>
-      <a href="calc.html">Calculator</a>
-      <a href="stats.html" aria-current="page">Stats</a>
+      <a href="./" data-i18n="S1">Today</a>
+      <a href="calc.html" data-i18n="H1">Calculator</a>
+      <a href="stats.html" aria-current="page" data-i18n="H2">Stats</a>
       <a href="feed.xml">RSS</a>
-      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     </nav>
   </header>
 
   <h1 class="he" lang="he" dir="rtl">סמנטעל: סטטיסטיקה ונתונים</h1>
-  <p class="intro">How the automatic solver is doing, day by day.</p>
+  <p class="intro" data-i18n="S2">How the automatic solver is doing, day by day.</p>
 
   <div class="tiles" id="tiles"></div>
 
-  <h2>Charts</h2>
+  <h2 data-i18n="S7">Charts</h2>
   <div class="charts">
     <section class="chart" id="cGuess">
-      <h3>Guesses needed per day</h3>
-      <p class="sub">Fewer is better. Each guess is one request to the game.</p>
+      <h3 data-i18n="S8">Guesses needed per day</h3>
+      <p class="sub" data-i18n="S9">Fewer is better. Each guess is one request to the game.</p>
       <div class="plot"></div>
     </section>
     <section class="chart" id="cErr">
-      <h3>Gap between the game's scores and our word model (points)</h3>
-      <p class="sub">Typical difference over that day's guesses and hint words. A sudden jump would mean the game changed its model.</p>
+      <h3 data-i18n="S10">Gap between the game's scores and our word model (points)</h3>
+      <p class="sub" data-i18n="S11">Typical difference over that day's guesses and hint words. A sudden jump would mean the game changed its model.</p>
       <div class="plot"></div>
     </section>
   </div>
 
-  <h2>All days</h2>
+  <h2 data-i18n="S17">All days</h2>
   <div id="table"></div>
 
   <footer>
-    <p>Data: <a href="data/answers.json">answers.json</a>, updated by the nightly run.
-       Source: <a href="https://github.com/on404/BreakTheFun_Semantle">on404/BreakTheFun_Semantle</a>.</p>
+    <p data-i18n-html="S23"></p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="i18n.js"></script>
 <script src="common.js"></script>
 <script>
 (function () {
   "use strict";
-  const { $, el, fmtDate, loadJSON } = window.BTF;
+  const { $, el, fmtDate, loadJSON, t, LOCALE, applyI18n } = window.BTF;
+  applyI18n();
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  const short = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  const short = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
 
   function tile(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
 
@@ -96,7 +98,7 @@
   function chart(sec, rows, key, kind, opts) {
     const box = sec.querySelector(".plot"); box.replaceChildren();
     const pts = rows.filter((r) => r[key] != null);
-    if (pts.length < 2) { box.append(el("div", "empty", pts.length ? "One day so far; the chart starts with the second." : "No data yet.")); return; }
+    if (pts.length < 2) { box.append(el("div", "empty", pts.length ? t("S15") : t("S16"))); return; }
     const W = 760, H = 220, L = 34, R = 10, T = 10, B = 26;
     const ymax = niceMax(Math.max(...pts.map((r) => r[key]), opts.ref || 0) * 1.1);
     const n = pts.length, bw = (W - L - R) / n;
@@ -156,30 +158,30 @@
     const g = solved.map((r) => r.guesses);
     const conf = rows.filter((r) => r.confirmed !== undefined && !r.missed);
     $("tiles").append(
-      tile("Days cracked", solved.length),
-      tile("Average guesses", g.length ? (g.reduce((a, b) => a + b, 0) / g.length).toFixed(1) : "–"),
-      tile("Fewest guesses", g.length ? Math.min(...g) : "–"),
-      tile("Confirmed by the game", conf.length ? `${conf.filter((r) => r.confirmed).length}/${conf.length}` : "–"));
+      tile(t("S3"), solved.length),
+      tile(t("S4"), g.length ? (g.reduce((a, b) => a + b, 0) / g.length).toFixed(1) : "–"),
+      tile(t("S5"), g.length ? Math.min(...g) : "–"),
+      tile(t("S6"), conf.length ? `${conf.filter((r) => r.confirmed).length}/${conf.length}` : "–"));
     const recent = rows.slice(-60);
     const draw = () => {
-      chart($("cGuess"), recent.filter((r) => r.guesses), "guesses", "bar", { color: "--c-guess", fmt: (v) => v + " guesses" });
-      chart($("cErr"), recent, "model_error", "line", { color: "--c-err", ref: 2.5, refLabel: "measured in 2022: 2.5", fmt: (v) => v.toFixed(2) + " points" });
+      chart($("cGuess"), recent.filter((r) => r.guesses), "guesses", "bar", { color: "--c-guess", fmt: (v) => t("S13", { n: v }) });
+      chart($("cErr"), recent, "model_error", "line", { color: "--c-err", ref: 2.5, refLabel: t("S12"), fmt: (v) => t("S14", { n: v.toFixed(2) }) });
     };
     draw();
     document.addEventListener("themechange", draw);
 
     // table view of the same data
-    const t = el("table"), head = el("tr");
-    ["Date", "Puzzle", "Guesses", "Model gap", "Confirmed"].forEach((h) => head.append(el("th", null, h)));
-    t.append(head);
+    const tbl = el("table"), head = el("tr");
+    ["S18", "S19", "S20", "S21", "S22"].forEach((h) => head.append(el("th", null, t(h))));
+    tbl.append(head);
     rows.slice().reverse().forEach((r) => {
       const tr = el("tr");
       tr.append(el("td", null, fmtDate(r.date)), el("td", "mono", r.puzzle != null ? "#" + r.puzzle : "–"),
                 el("td", "mono", r.guesses ?? "–"), el("td", "mono", r.model_error != null ? r.model_error.toFixed(2) : "–"),
                 el("td", "mono", r.confirmed === true ? "✓" : r.confirmed === false ? "✗" : "–"));
-      t.append(tr);
+      tbl.append(tr);
     });
-    $("table").append(rows.length ? t : el("div", "empty", "No data yet."));
+    $("table").append(rows.length ? tbl : el("div", "empty", t("S16")));
   });
 })();
 </script>

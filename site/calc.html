@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
 <style>
   .calc { margin-top: 26px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -31,9 +31,9 @@
   .stage { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: none; }
   .stage canvas { display: block; width: 100%; height: 440px; cursor: grab; }
   .stage canvas:active { cursor: grabbing; }
-  .stage .help { position: absolute; left: 12px; bottom: 10px; color: var(--dim); font: 11px var(--mono); pointer-events: none; }
-  .legend { position: absolute; right: 12px; top: 10px; display: grid; gap: 4px; font: 12px var(--mono); color: var(--dim); pointer-events: none; }
-  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+  .stage .help { position: absolute; inset-inline-start: 12px; bottom: 10px; color: var(--dim); font: 11px var(--mono); pointer-events: none; }
+  .legend { position: absolute; inset-inline-end: 12px; top: 10px; display: grid; gap: 4px; font: 12px var(--mono); color: var(--dim); pointer-events: none; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 6px; background: var(--c); vertical-align: -1px; }
   .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
   .results li { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; font: 13px var(--mono); }
   .results .n { color: var(--dim); text-align: right; }
@@ -72,15 +72,15 @@
             font: 600 12px var(--mono); color: var(--btn-ink); background: var(--ink); }
   .xs-step p { margin: 6px 0; color: var(--dim); max-width: 72ch; }
   .xs-row { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; margin: 6px 0; }
-  .xs-name { text-align: right; font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xs-name { text-align: end; font: 600 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .xs-name [lang=he] { font: 600 18px var(--serif); }
-  .xs-sign { font: 700 16px var(--mono); margin-right: 6px; }
+  .xs-sign { font: 700 16px var(--mono); margin-inline-end: 6px; }
   .xs-sign.plus { color: var(--cool); } .xs-sign.minus { color: var(--hot); }
-  .xs-strip { display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; height: 26px; }
+  .xs-strip { direction: ltr; display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; height: 26px; }
   .xs-cell { border-radius: 2px; min-width: 0; }
   .xs-cell.hl { outline: 2px solid var(--ink); outline-offset: 0; position: relative; z-index: 1; }
   .xs-note { grid-column: 2; color: var(--dim); font: 12px var(--mono); }
-  .xs-readout { margin: 8px 0 0 142px; font: 13px var(--mono); color: var(--dim); min-height: 20px; white-space: pre-wrap; }
+  .xs-readout { margin: 8px 0 0; margin-inline-start: 142px; font: 13px var(--mono); color: var(--dim); min-height: 20px; white-space: pre-wrap; }
   .xs-readout b { color: var(--ink); }
   .xs-dim { color: var(--dim); font-size: 13px; }
   .xs-eq { font: 15px var(--mono); color: var(--ink); }
@@ -90,7 +90,7 @@
   .xs-track { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
   .xs-track i { display: block; height: 100%; border-radius: 6px; }
   .xs-track i.plus { background: var(--hot); } .xs-track i.minus { background: var(--cool); }
-  .xs-val { font: 13px var(--mono); color: var(--ink); text-align: right; }
+  .xs-val { font: 13px var(--mono); color: var(--ink); text-align: end; }
   .xs-angle { width: 100%; max-width: 340px; display: block; margin: 6px 0; }
   .xs-angle line { stroke-width: 3; stroke-linecap: round; }
   .xs-va { stroke: var(--ok); } .xs-vb { stroke: var(--warm); }
@@ -108,10 +108,10 @@
   .xs-youT { fill: var(--ink); font-weight: 600; }
   @media (max-width: 560px) {
     .xs-row { grid-template-columns: 1fr; }
-    .xs-name { text-align: left; }
+    .xs-name { text-align: start; }
     .xs-note { grid-column: 1; }
     .xs-strip { grid-template-columns: repeat(50, 1fr); height: auto; grid-auto-rows: 16px; }
-    .xs-readout { margin-left: 0; }
+    .xs-readout { margin-inline-start: 0; }
     .xs-bar { grid-template-columns: 90px 1fr 70px; }
   }
   .tries td.w { direction: rtl; text-align: right; font: 500 17px var(--serif); }
@@ -126,10 +126,11 @@
   <header>
     <a class="brand" href="./">Break<b>The</b>Fun · Semantle</a>
     <nav>
-      <a href="./">Today</a>
-      <a href="calc.html" aria-current="page">Calculator</a>
-      <a href="stats.html">Stats</a>
-      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+      <a href="./" data-i18n="S1">Today</a>
+      <a href="calc.html" aria-current="page" data-i18n="H1">Calculator</a>
+      <a href="stats.html" data-i18n="H2">Stats</a>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     </nav>
   </header>
 
@@ -138,87 +139,81 @@
 
   <section class="calc">
     <form class="row" id="form" autocomplete="off">
-      <input type="text" id="expr" lang="he" dir="rtl" placeholder="חורף - גשם + שמש" aria-label="Words to add and subtract, e.g. חורף - גשם + שמש" spellcheck="false">
-      <button type="submit">Calculate</button>
+      <input type="text" id="expr" lang="he" dir="rtl" placeholder="חורף - גשם + שמש" aria-label="Words to add and subtract, e.g. חורף - גשם + שמש" data-i18n-aria="C2" spellcheck="false">
+      <button type="submit" data-i18n="C1">Calculate</button>
     </form>
     <div class="chips" id="chips"></div>
     <div class="msg" id="msg"></div>
     <div class="vs" id="vs" hidden>
-      <div><div class="k" id="vsLabel">vs today's word</div><div class="score" id="vsScore">–</div></div>
+      <div><div class="k" id="vsLabel"></div><div class="score" id="vsScore">–</div></div>
       <div class="rank" id="vsRank"></div>
       <div class="side">
-        <select id="daySel" aria-label="Which day's word to compare with"></select>
-        <button type="button" class="ghost" id="revealBtn">Reveal the word</button>
+        <select id="daySel" aria-label="Which day's word to compare with" data-i18n-aria="C4"></select>
+        <button type="button" class="ghost" id="revealBtn" data-i18n="C5">Reveal the word</button>
       </div>
       <div class="bar"><i id="vsBar"></i></div>
     </div>
   </section>
 
-  <h2 id="explainH" hidden>How the score is calculated</h2>
+  <h2 id="explainH" hidden data-i18n="C22">How the score is calculated</h2>
   <section class="calc xs" id="explain" hidden></section>
 
-  <h2>Where it sits among other words</h2>
-  <p class="xs-dim" style="margin:-4px 0 0">A 3D picture of the vectors: the 100 numbers squeezed into the 3 directions that spread these words out best, so it's a guide, not exact.</p>
+  <h2 data-i18n="C23">Where it sits among other words</h2>
+  <p class="xs-dim" style="margin:-4px 0 0" data-i18n="C24">A 3D picture of the vectors: the 100 numbers squeezed into the 3 directions that spread these words out best, so it's a guide, not exact.</p>
   <section class="calc" style="margin-top:12px">
     <div class="split" style="margin-top:0">
       <div class="stage">
-        <canvas id="cv" aria-label="3D view of the word vectors: drag to rotate"></canvas>
+        <canvas id="cv" aria-label="3D view of the word vectors: drag to rotate" data-i18n-aria="C25"></canvas>
         <div class="legend" aria-hidden="true">
-          <span style="--c: var(--cool)">+ added</span>
-          <span style="--c: var(--hot)">− subtracted</span>
-          <span style="--c: var(--ok)">= result</span>
-          <span style="--c: var(--warm)">◆ the day's word</span>
-          <span style="--c: var(--dim)">nearest words</span>
+          <span style="--c: var(--cool)" data-i18n="C26">+ added</span>
+          <span style="--c: var(--hot)" data-i18n="C27">− subtracted</span>
+          <span style="--c: var(--ok)" data-i18n="C28">= result</span>
+          <span style="--c: var(--warm)" data-i18n="C29">◆ the day's word</span>
+          <span style="--c: var(--dim)" data-i18n="C30">nearest words</span>
         </div>
-        <div class="help">drag to rotate · scroll to zoom</div>
+        <div class="help" data-i18n="C31">drag to rotate · scroll to zoom</div>
       </div>
       <div>
-        <h2 style="margin-top:0">Nearest words</h2>
-        <ol class="results" id="results"><li class="loading">Loading the word model (about 6 MB, once)…</li></ol>
+        <h2 style="margin-top:0" data-i18n="C32">Nearest words</h2>
+        <ol class="results" id="results"><li class="loading" data-i18n="C21">Loading the word model (about 6 MB, once)…</li></ol>
       </div>
     </div>
   </section>
 
-  <h2 id="triesH" hidden>Your tries against this day's word</h2>
+  <h2 id="triesH" hidden data-i18n="C33">Your tries against this day's word</h2>
   <div id="tries"></div>
 
-  <h2>Compare two words</h2>
+  <h2 data-i18n="C38">Compare two words</h2>
   <section class="calc">
     <form class="cmp" id="cmpForm" autocomplete="off">
-      <input type="text" id="w1" lang="he" dir="rtl" placeholder="פיצה + פילוסופיה" aria-label="First word or word sum">
-      <input type="text" id="w2" lang="he" dir="rtl" placeholder="אקורדיון" aria-label="Second word or word sum">
-      <button type="submit">Compare</button>
+      <input type="text" id="w1" lang="he" dir="rtl" placeholder="פיצה + פילוסופיה" aria-label="First word or word sum" data-i18n-aria="C39">
+      <input type="text" id="w2" lang="he" dir="rtl" placeholder="אקורדיון" aria-label="Second word or word sum" data-i18n-aria="C40">
+      <button type="submit" data-i18n="C41">Compare</button>
     </form>
-    <div class="cmpout" id="cmpOut">The score works like the game's: 100 is the same word.</div>
+    <div class="cmpout" id="cmpOut" data-i18n="C42">The score works like the game's: 100 is the same word.</div>
     <div class="xs" id="cmpExplain" style="margin-top:10px"></div>
   </section>
 
-  <h2>How it works</h2>
+  <h2 data-i18n="C46">How it works</h2>
   <div class="how">
-    <p>Every word is a list of 100 numbers (a vector) from a word2vec model trained on Hebrew Wikipedia: a public
-       twin of the model Semantle uses, so scores here are on the game's scale (within about 2.5 points).
-       Adding and subtracting words adds and subtracts their vectors; the result is compared with every word
-       by cosine similarity ×100, the same number the game shows.</p>
-    <p>The 3D view squeezes the 100 dimensions into the 3 that best spread out the words on screen (PCA), so
-       distances in the picture are only approximate; the scores in the list are exact for this model.
-       The calculator knows the 50,000 most common words.</p>
-    <p>Scores against the day's word use the same model, so they are within a couple of points of what the game
-       shows; ranks come from that word's 1,000 closest words in the full model, the way the game ranks them
-       (999 is the closest, 1000 is the word itself).</p>
+    <p data-i18n="C47"></p>
+    <p data-i18n="C48"></p>
+    <p data-i18n="C49"></p>
   </div>
 
   <footer>
-    <p>Unofficial. Word model recipe: <a href="https://github.com/Iddoyadlin/hebrew-w2v">hebrew-w2v</a> by Iddo Yadlin (Apache-2.0).
-       Source: <a href="https://github.com/on404/BreakTheFun_Semantle">on404/BreakTheFun_Semantle</a>.</p>
+    <p data-i18n-html="C50"></p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="i18n.js"></script>
 <script src="common.js"></script>
 <script src="explain.js"></script>
 <script>
 (function () {
   "use strict";
-  const { $, el } = window.BTF;
+  const { $, el, t, applyI18n } = window.BTF;
+  applyI18n();
   const EXAMPLES = ["מלך - גבר + אישה", "שווארמה - פיתה + לאפה", "חתול - מיאו + נביחה", "חיפה - ים + מדבר", "סטודנט - כסף + מבחנים",
                     "חורף - גשם + שמש", "קפה - שינה + בוקר", "חופשה - עבודה + טיסה", "מחשב - מקלדת"];
   let W = null, D = 0, N = 0, Q = null, SC = null, IDX = null;  // the model
@@ -285,19 +280,19 @@
     const tv = vec(IDX.get(entry.word));
     DAY = { len: Math.hypot(...tv), puzzle: entry.puzzle, date: entry.date, word: entry.word, i: IDX.get(entry.word), top, game,
             floor: list.length >= 999 ? list[998][1] : -100, closest: list.length ? list[0][1] : 100 };
-    revealed = false; $("revealBtn").textContent = "Reveal the word";
+    revealed = false; $("revealBtn").textContent = t("C5");
     $("vs").hidden = false;
     showTries();
   }
   function showScore(score, rank, fromGame) {
     const win = rank === 1000;
-    $("vsLabel").textContent = `vs puzzle #${DAY.puzzle}` + (revealed ? ` (${DAY.word})` : "");
+    $("vsLabel").textContent = t("C3", { n: DAY.puzzle }) + (revealed ? ` (${DAY.word})` : "");
     $("vsScore").textContent = win ? "100.00" : score.toFixed(2);
     const rk = $("vsRank"); rk.replaceChildren();
-    if (win) rk.append(el("span", "win", "🎉 That's the word!"));
-    else if (rank > 0) rk.append("Rank ", el("b", null, rank + "/1000"), rank >= 990 ? " · very close" : rank >= 900 ? " · close" : " · in the top 1000");
-    else rk.append("Cold: outside the word's 1,000 closest");
-    rk.append(el("div", "src", win ? "" : fromGame ? "the game's own score for this word" : "estimate from our model (about ±2.5)"));
+    if (win) rk.append(el("span", "win", t("C7")));
+    else if (rank > 0) rk.append(...window.BTF.tn("C8", { rank: el("b", null, rank + "/1000") }), rank >= 990 ? t("C9") : rank >= 900 ? t("C10") : t("C11"));
+    else rk.append(t("C12"));
+    rk.append(el("div", "src", win ? "" : fromGame ? t("C13") : t("C14")));
     const bar = $("vsBar"); bar.className = win ? "win" : rank >= 900 ? "hot" : "";
     bar.style.width = (win ? 100 : rank > 0 ? 25 + rank * 0.07 : Math.max(2, Math.min(24, score / 2))) + "%";
   }
@@ -306,15 +301,15 @@
     $("triesH").hidden = !list.length;
     const box = $("tries"); box.replaceChildren();
     if (!list.length) return;
-    const t = el("table", "tries"), head = el("tr");
-    ["Input", "Score", "Rank"].forEach((h) => head.append(el("th", null, h)));
-    t.append(head);
+    const tbl = el("table", "tries"), head = el("tr");
+    ["C34", "C35", "C36"].forEach((h) => head.append(el("th", null, t(h))));
+    tbl.append(head);
     list.forEach((x, k) => {
       const tr = el("tr", k === 0 ? "best" : null), w = el("td", "w", x.text); w.lang = "he";
-      tr.append(w, el("td", "mono", x.score.toFixed(2)), el("td", "mono", x.rank === 1000 ? "🎉" : x.rank > 0 ? x.rank + "/1000" : "cold"));
-      t.append(tr);
+      tr.append(w, el("td", "mono", x.score.toFixed(2)), el("td", "mono", x.rank === 1000 ? "🎉" : x.rank > 0 ? x.rank + "/1000" : t("C37")));
+      tbl.append(tr);
     });
-    box.append(t);
+    box.append(tbl);
   }
 
   // ---------- calculation ----------
@@ -328,13 +323,13 @@
   function calculate(text) {
     const msg = $("msg"); msg.className = "msg"; msg.textContent = "";
     const terms = parse(text);
-    if (!terms.length) { fail("Type one or more Hebrew words, joined with + and -."); return; }
+    if (!terms.length) { fail(t("C17")); return; }
     const missing = terms.filter(([, w]) => !IDX.has(w)).map(([, w]) => w);
-    if (missing.length) { fail("Not among the words the calculator knows: " + missing.join(", ")); return; }
+    if (missing.length) { fail(t("C18", { words: missing.join(", ") })); return; }
     const sum = new Float32Array(D);
     terms.forEach(([s, w]) => { const v = vec(IDX.get(w)); for (let k = 0; k < D; k++) sum[k] += s * v[k]; });
     let len = 0; for (const x of sum) len += x * x;
-    if (len < 1e-9) { fail("The words cancel out to nothing; try a different combination."); return; }
+    if (len < 1e-9) { fail(t("C19")); return; }
     const r = norm(sum);
     const skip = new Set(terms.map(([, w]) => IDX.get(w)));
     const { top } = nearest(r, 10, skip);
@@ -345,13 +340,13 @@
       w.onclick = () => { $("expr").value = W[i]; go(); };
       li.append(el("span", "n", k + 1), w, el("span", "s", s.toFixed(2))); ol.append(li);
     });
-    msg.dir = terms.length > 1 ? "rtl" : "ltr";
+    msg.dir = terms.length > 1 || window.BTF.LANG === "he" ? "rtl" : "ltr";
     msg.textContent = terms.length > 1
-      ? `${terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("")} ≈ ${W[top[0][0]]} (${top[0][1].toFixed(2)})`
-      : `Words closest to ${terms[0][1]}`;
+      ? t("C15", { sum: terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join(""), word: W[top[0][0]], score: top[0][1].toFixed(2) })
+      : t("C16", { word: terms[0][1] });
     // points for the 3D view
     const pts = terms.map(([s, w]) => ({ v: vec(IDX.get(w)), label: w, sign: s > 0 ? "+" : "−", kind: s > 0 ? "plus" : "minus" }));
-    if (terms.length > 1) pts.push({ v: r, label: "התוצאה שיצאה", sign: "=", kind: "result" });
+    if (terms.length > 1) pts.push({ v: r, label: t("G17"), sign: "=", kind: "result" });
     top.slice(0, 8).forEach(([i], k) => pts.push({ v: vec(i), label: W[i], kind: "near", rank: k }));
     if (DAY) {
       const single = terms.length === 1 && terms[0][0] > 0 ? terms[0][1] : null;
@@ -367,7 +362,7 @@
       pts.push({ v: vec(DAY.i), label: revealed ? DAY.word : "?", kind: "target", rank: -1 });
       window.Explain.render($("explain"), {
         parts: terms.map(([s, w]) => ({ sign: s, word: w, v: vec(IDX.get(w)) })),
-        target: { label: revealed ? DAY.word : "the day's word", he: revealed, v: vec(DAY.i) },
+        target: { label: revealed ? DAY.word : t("X2"), he: true, v: vec(DAY.i) },
         gameScore: fromGame ? fromGame[0] : null,
         rank: { rank, floor: DAY.floor, closest: DAY.closest } });
       $("explain").hidden = $("explainH").hidden = false;
@@ -488,21 +483,21 @@
   $("cmpForm").onsubmit = (e) => {
     e.preventDefault(); if (!W) return;
     const out = $("cmpOut"), ta = parse($("w1").value), tb = parse($("w2").value);
-    if (!ta.length || !tb.length) { out.textContent = "Type a word (or a word sum) in each box."; return; }
+    if (!ta.length || !tb.length) { out.textContent = t("C43"); return; }
     const miss = ta.concat(tb).map(([, w]) => w).filter((w) => !IDX.has(w));
-    if (miss.length) { out.textContent = "Not among the words the calculator knows: " + miss.join(", "); $("cmpExplain").replaceChildren(); return; }
+    if (miss.length) { out.textContent = t("C18", { words: miss.join(", ") }); $("cmpExplain").replaceChildren(); return; }
     const pretty = (t) => t.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("");
     const sumOf = (t) => { const v = new Float32Array(D); t.forEach(([s, w]) => { const x = vec(IDX.get(w)); for (let k = 0; k < D; k++) v[k] += s * x[k]; }); return v; };
     const va = sumOf(ta), vb = sumOf(tb);
     let dot = 0; for (let k = 0; k < D; k++) dot += va[k] * vb[k];
     const s = 100 * dot / (Math.hypot(...va) * Math.hypot(...vb));
     const single = ta.length === 1 && tb.length === 1 && ta[0][0] > 0 && tb[0][0] > 0;
-    const parts = [el("span", null, "Score "), el("b", null, isFinite(s) ? s.toFixed(2) : "–")];
+    const parts = [];
     if (single) {     // for two single words, also where the second ranks among the first one's neighbours
       const { sc } = nearest(norm(va), 1, new Set());
       let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(ta[0][1]) && sc[i] > sc[IDX.get(tb[0][1])]) rank++;
-      parts.push(` · ${tb[0][1]} is #${rank + 1} closest to ${ta[0][1]} among the calculator's words` + (rank < 1000 ? " (in its top 1000, like the game's ranks)" : ""));
-    }
+      parts.push(...window.BTF.tn("C44", { score: el("b", null, s.toFixed(2)), word2: tb[0][1], n: rank + 1, word1: ta[0][1] }), rank < 1000 ? t("C45") : "");
+    } else parts.push(...window.BTF.tn("C35"), " ", el("b", null, isFinite(s) ? s.toFixed(2) : "–"));
     out.replaceChildren(...parts);
     window.Explain.render($("cmpExplain"), { parts: ta.map(([sg, w]) => ({ sign: sg, word: w, v: vec(IDX.get(w)) })),
       target: { label: pretty(tb), he: true, v: vb }, gameScore: null, rank: null });
@@ -511,7 +506,7 @@
   $("revealBtn").onclick = () => {
     if (!DAY) return;
     revealed = !revealed;
-    $("revealBtn").textContent = revealed ? "Hide the word" : "Reveal the word";
+    $("revealBtn").textContent = revealed ? t("C6") : t("C5");
     go();
   };
   async function setupDays() {
@@ -536,7 +531,7 @@
     const start = decodeURIComponent(location.hash.slice(1)) || EXAMPLES[0];
     $("expr").value = start; go(); requestAnimationFrame(frame);
   }).catch(() => {
-    $("results").replaceChildren(el("li", "loading", "The word model couldn't be loaded. Try again later."));
+    $("results").replaceChildren(el("li", "loading", t("C20")));
   });
 })();
 </script>

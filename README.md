@@ -50,6 +50,7 @@ away if that puzzle is already solved, so the extra runs cost nothing.
 - **Stats** page (`stats.html`): guesses per day and how far the game's scores are from our
   model; a sudden jump there would mean the game changed its model.
 - **Last run** line: whether the latest run cracked the word, found no new word yet, or failed.
+- **Hebrew / English** switch on every page (Hebrew by default, right-to-left; texts in `site/i18n.js`).
 - **RSS** feed (`feed.xml`), light/dark theme, works offline and can be installed as an app
   ("Add to Home Screen"). Fonts are served from the site itself.
 
