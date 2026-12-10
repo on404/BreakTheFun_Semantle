@@ -1,0 +1,66 @@
+name: Release the browser extension
+
+# When the extension changes on main (or on demand): pack it for every browser and attach the zips
+# to a GitHub Release named after its version (extension-v1.0.0). A new version makes a new release;
+# the same version updates that release's files.
+on:
+  push:
+    branches: [main]
+    paths: ["extension/**", "build_extension.py"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write    # create the release
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
+      - name: Get the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            hebrew_w2v_words.txt
+            hebrew_w2v_vectors.npy
+            hebrew_w2v_fp30000.npy
+          key: hebrew-w2v-67855af-v1
+
+      - name: Build the site's word model and texts
+        run: python build_site.py site _site
+
+      - name: Pack the extension (checks versions and files first)
+        run: python build_extension.py _site dist
+
+      - name: Attach the packs to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V=$(python -c "import json;print(json.load(open('dist/version.json'))['version'])")
+          TAG="extension-v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
+            echo "Updated the files of $TAG"
+          else
+            gh release create "$TAG" dist/*.zip --target "$GITHUB_REF_NAME" --title "Browser extension $V" \
+              --notes "The Semantle calculator for the toolbar. Chrome, Edge, Brave and Opera: breakthefun-chromium.zip. Firefox: breakthefun-firefox.zip. Safari: breakthefun-safari.zip (for Xcode's safari-web-extension-converter)."
+            echo "Created $TAG"
+          fi

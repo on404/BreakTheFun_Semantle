@@ -7,6 +7,7 @@ The extension carries the site's word model (model/words.txt, model/vecs.bin), i
 Out: breakthefun-chromium.zip (Chrome, Edge, Brave, Opera), breakthefun-firefox.zip,
 breakthefun-safari.zip (a folder for Apple's safari-web-extension-converter)."""
 import json
+import re
 import os
 import shutil
 import sys
@@ -57,10 +58,33 @@ def zip_dir(folder: str, out: str, top: str = "") -> None:
                 z.write(p, os.path.join(top, os.path.relpath(p, folder)))
 
 
+def check() -> str:
+    """Stop the build if the packs would disagree: one version for every browser, the same texts in both
+    languages, and every file the manifest names present. Returns the version."""
+    problems = []
+    versions = {b: manifest_for(b).get("version") for b in ("chromium", "firefox", "safari")}
+    if len(set(versions.values())) != 1:
+        problems.append(f"versions differ: {versions}")
+    v = versions["chromium"] or ""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+        problems.append(f"version {v!r} is not like 1.2.3")
+    loc = {l: json.load(open(os.path.join(SRC, "_locales", l, "messages.json"), encoding="utf-8")) for l in ("he", "en")}
+    if set(loc["he"]) != set(loc["en"]):
+        problems.append(f"locale keys differ: {sorted(set(loc['he']) ^ set(loc['en']))}")
+    m = manifest_for("chromium")
+    for f in [m["action"]["default_popup"], "background.js", *m["icons"].values()]:
+        if not os.path.exists(os.path.join(SRC, f)):
+            problems.append(f"missing file: {f}")
+    if problems:
+        sys.exit("Extension check failed:\n  " + "\n  ".join(problems))
+    return v
+
+
 def main() -> None:
     site, out = sys.argv[1], sys.argv[2]
     if not os.path.exists(os.path.join(site, "model", "vecs.bin")):
         sys.exit("No word model in the built site; build the site first.")
+    version = check()
     os.makedirs(out, exist_ok=True)
     work = os.path.join(out, ".work")
     for browser in ("chromium", "firefox", "safari"):
@@ -70,6 +94,9 @@ def main() -> None:
         zip_dir(d, name, "BreakTheFun-Safari" if browser == "safari" else "")
         print(f"{name}: {os.path.getsize(name) / 1e6:.1f} MB")
     shutil.rmtree(work)
+    json.dump({"version": version, "files": [f"breakthefun-{b}.zip" for b in ("chromium", "firefox", "safari")]},
+              open(os.path.join(out, "version.json"), "w"), indent=1)
+    print(f"Extension {version}")
 
 
 if __name__ == "__main__":

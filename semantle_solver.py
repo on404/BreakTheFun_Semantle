@@ -572,6 +572,8 @@ class Solver:
         """Use the site's closest / 10th / 1000th closest scores as evidence before guessing.
         The pattern of the three must match closely; a shared offset (the site's model
         differing slightly from ours) is tolerated."""
+        if any(h is None for h in hints) or not np.all(np.isfinite(np.asarray(hints, np.float64))):
+            return            # incomplete hints: guess without them rather than poison every score
         r = np.asarray(hints, np.float32)[None, :] - F
         m = r.mean(1, keepdims=True)
         ll = self._t(r - m, self.fp_shape_sigma).sum(1) + self._t(m[:, 0], self.fp_offset_sigma)

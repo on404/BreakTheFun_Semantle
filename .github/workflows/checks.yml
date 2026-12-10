@@ -1,0 +1,49 @@
+name: Checks
+
+# Tests on every push and pull request: the solver replays archived days offline, the hint masking,
+# Hebrew/English texts, the archive's shape and the browser extension's manifests.
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["site/data/answers.json", "monitor/**"]   # the nightly run checks its own data
+  pull_request: {}
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
+      - name: Get the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "$GITHUB_REF" && git checkout --quiet FETCH_HEAD
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - run: pip install -r requirements-dev.txt
+
+      # the same cached word model as the nightly run (downloaded once if the cache is empty)
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            hebrew_w2v_words.txt
+            hebrew_w2v_vectors.npy
+            hebrew_w2v_fp30000.npy
+          key: hebrew-w2v-67855af-v1
+
+      - name: Check the archive
+        run: python check_data.py site/data/answers.json
+
+      - name: Run the tests
+        run: python -m pytest -q

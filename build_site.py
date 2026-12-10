@@ -104,7 +104,8 @@ def he_texts(site_dir: str) -> dict:
     """The Hebrew interface texts from i18n.js (each is a JSON string literal)."""
     src = open(os.path.join(site_dir, "i18n.js"), encoding="utf-8").read()
     he = src[src.index("he: {"):src.index("en: {")]
-    return {k: json.loads(v) for k, v in re.findall(r'\b([A-Z][A-Za-z_0-9]*): ("(?:[^"\\]|\\.)*")', he)}
+    import ast   # the texts are JavaScript strings in "double" or 'single' quotes
+    return {k: ast.literal_eval(v) for k, v in re.findall(r"""\b([A-Z][A-Za-z_0-9]*): ("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')""", he)}
 
 
 def he_date(iso: str) -> str:            # like the page's own Hebrew date: "יום ה׳, 10 בדצמ׳ 2026"
@@ -185,6 +186,46 @@ def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr,
     archive = f"<table>{''.join(rows)}</table>" if len(rows) > 1 else f'<div class="empty">{esc(tr("H33"))}</div>'
     page = re.sub(r'<div id="archive">.*?</div></div>', lambda m: f'<div id="archive">{archive}</div>', page, count=1, flags=re.S)
     return page
+
+
+def version_assets(out_dir: str) -> str:
+    """Name scripts, styles and the word model after a short hash of their contents (file.js?v=hash),
+    and the offline cache after all of them, so returning visitors always get the new files after a
+    deploy and keep the old ones until then. Returns the cache name."""
+    import hashlib
+
+    def h(*names):
+        d = hashlib.sha256()
+        for n in names:
+            with open(os.path.join(out_dir, n), "rb") as f:
+                d.update(f.read())
+        return d.hexdigest()[:10]
+
+    assets = [a for a in ("style.css", "common.js", "i18n.js", "explain.js", "fonts/fonts.css", "manifest.webmanifest")
+              if os.path.exists(os.path.join(out_dir, a))]
+    ver = {a: h(a) for a in assets}
+    model = h("model/words.txt", "model/vecs.bin") if os.path.exists(os.path.join(out_dir, "model", "vecs.bin")) else ""
+    pages = [p for p in ("index.html", "calc.html", "stats.html") if os.path.exists(os.path.join(out_dir, p))]
+    for p in pages:
+        path = os.path.join(out_dir, p)
+        page = open(path, encoding="utf-8").read()
+        for a, v in ver.items():
+            page = re.sub(r'((?:src|href)=")' + re.escape(a) + r'(?:\?v=[^"]*)?"', lambda m: f'{m.group(1)}{a}?v={v}"', page)
+        if model:
+            for f in ("words.txt", "vecs.bin"):
+                page = page.replace(f'fetch("model/{f}")', f'fetch("model/{f}?v={model}")')
+        open(path, "w", encoding="utf-8").write(page)
+    # not the pages: they change every night (new puzzle) and are always fetched fresh anyway, while a
+    # new cache name would make every visitor download the 5 MB word model again
+    cache = "btf-" + hashlib.sha256((json.dumps(ver, sort_keys=True) + model).encode()).hexdigest()[:10]
+    sw = os.path.join(out_dir, "sw.js")
+    if os.path.exists(sw):
+        js = open(sw, encoding="utf-8").read()
+        js = re.sub(r'const CACHE = "[^"]*";', f'const CACHE = "{cache}";', js, count=1)
+        for a, v in ver.items():
+            js = js.replace(f'"{a}"', f'"{a}?v={v}"')
+        open(sw, "w", encoding="utf-8").write(js)
+    return cache
 
 
 def add_csp(out_dir: str) -> None:
@@ -290,6 +331,7 @@ def main() -> None:
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
     prerender(args.out, records, status or {}, now)
+    print("Offline cache:", version_assets(args.out))
     add_csp(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "

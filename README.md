@@ -56,11 +56,15 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | `site/` | Frontend files: `index.html`, `calc.html`, `explain.js`, `stats.html`, and `i18n.js` (Hebrew/English strings) |
 | `.github/workflows/daily.yml` | Nightly solve-and-deploy workflow |
 | `.github/workflows/watch.yml` | Weekly upstream game monitor |
+| `.github/workflows/checks.yml` | Tests on every push and pull request |
+| `.github/workflows/extension.yml` | Packs the browser extension and attaches it to a GitHub Release |
+| `tests/` | Offline replays of archived days, hint masking, texts, data and extension checks (`python -m pytest`) |
+| `requirements.txt`, `requirements-dev.txt` | Pinned versions (Dependabot proposes updates) |
 
 ## Run the Solver Locally
 
 ```bash
-pip install numpy requests truststore
+pip install -r requirements.txt
 python semantle_solver.py
 ```
 
@@ -70,6 +74,6 @@ The first run downloads the word model (~72 MB) and precomputes nearest-neighbor
 
 - **Hebrew Semantle:** Created by [ishefi](https://github.com/ishefi/semantle-he).
 - **Word model recipe:** [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) by Iddo Yadlin (Apache-2.0).
-- **Fonts:** Frank Ruhl Libre, IBM Plex Mono, and Inter (SIL Open Font License).
+- **Fonts:** Rubik and IBM Plex Mono (SIL Open Font License).
 
 *This project is unofficial and not affiliated with Hebrew Semantle.*
