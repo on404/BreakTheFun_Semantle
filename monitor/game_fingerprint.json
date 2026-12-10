@@ -1,0 +1,16 @@
+{
+ "scripts": [
+  "/static/semantle.js"
+ ],
+ "api_paths": [
+  "/api/clue",
+  "/api/distance",
+  "/api/user/info"
+ ],
+ "version_header": [
+  "2023-09-10"
+ ],
+ "page_has_puzzle_number": true,
+ "page_has_closest_scores": true,
+ "page_has_yesterday_word": true
+}
