@@ -172,6 +172,16 @@ def fill(path: str, limit: int = 40) -> None:
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--fill":
         fill(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--debug":
+        ses = requests.Session(); ses.headers.update(UA)
+        for w in sys.argv[2:]:
+            wt = _wikt_page(w, ses)
+            print(f"== {w}: wiktionary page {len(wt)} chars:", repr(wt[:400]))
+            r = ses.get(WIKT, params={"action": "query", "list": "search", "srsearch": w, "srlimit": 5, "format": "json", "formatversion": 2}, timeout=20)
+            print("   search:", [h["title"] for h in r.json().get("query", {}).get("search", [])])
+            r = ses.get(WIKI_SUMMARY + urllib.parse.quote(w), timeout=20)
+            d = r.json() if r.status_code == 200 else {}
+            print("   wikipedia:", r.status_code, d.get("type"), repr((d.get("description") or ""))[:80], repr((d.get("extract") or "")[:120]))
     elif len(sys.argv) >= 2:
         for w in sys.argv[1:]:
             print(w, json.dumps(clues_for(w), ensure_ascii=False, indent=1))
