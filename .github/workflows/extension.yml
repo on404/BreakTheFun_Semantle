@@ -60,7 +60,11 @@ jobs:
             gh release upload "$TAG" dist/*.zip --clobber
             echo "Updated the files of $TAG"
           else
-            gh release create "$TAG" dist/*.zip --target "$GITHUB_REF_NAME" --title "Browser extension $V" \
+            # make the tag with git first: GitHub's API can't create tags in a SHA-256 repository itself
+            if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+              git tag "$TAG" HEAD && git push origin "refs/tags/$TAG"
+            fi
+            gh release create "$TAG" dist/*.zip --verify-tag --title "Browser extension $V" \
               --notes "The Semantle calculator for the toolbar. Chrome, Edge, Brave and Opera: breakthefun-chromium.zip. Firefox: breakthefun-firefox.zip. Safari: breakthefun-safari.zip (for Xcode's safari-web-extension-converter)."
             echo "Created $TAG"
           fi
