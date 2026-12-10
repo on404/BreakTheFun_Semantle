@@ -40,7 +40,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
           cache: pip
           cache-dependency-path: requirements.txt
 
@@ -60,6 +60,12 @@ jobs:
           path: .top-cache
           key: top-1000-67855af-v1-${{ github.run_id }}
           restore-keys: top-1000-67855af-v1-
+
+      # Quick look at the game's page and scripts first: a change is flagged on the run (the solver
+      # still tries, and stops by itself if the game's replies look wrong). The weekly watch records it.
+      - name: Check the game for changes
+        continue-on-error: true
+        run: python watch_game.py || { echo "::warning::The game's page or API changed since the last recorded fingerprint."; exit 1; }
 
       - name: Crack the word
         id: crack

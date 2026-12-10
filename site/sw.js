@@ -1,6 +1,6 @@
 // Offline support. Pages and data: network first (always the newest word), cached copy when
 // offline. Fonts and icons: cache first (they never change).
-const CACHE = "btf-v19";
+const CACHE = "btf-dev";   // the site build names it after a hash of the files
 const SHELL = ["./", "index.html", "stats.html", "calc.html", "style.css", "common.js", "explain.js", "fonts/fonts.css",
                "manifest.webmanifest", "icons/icon-192.png"];
 

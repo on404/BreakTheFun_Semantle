@@ -41,21 +41,53 @@ def plain(text: str) -> str:
     return t
 
 
+# endings for plural, construct and possessive forms (בתים, בתי, ספרו, ממשלות, ילדיהם ...)
+SUFFIXES = sorted(["ים", "ות", "י", "ה", "ת", "ו", "יו", "יה", "יהם", "יהן", "הם", "הן", "נו", "ינו", "כם", "יכם", "תו", "תה", "תם",
+                   "ית", "יות", "ותיו", "ותיה", "ותם"], key=len, reverse=True)
+
+
+FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+
+
+def _nf(w: str) -> str:
+    """Final letters as ordinary ones, so יהלום matches inside יהלומים."""
+    return w.translate(FINALS)
+
+
+def _skeleton(w: str) -> str:
+    """Letters without the vowel letters ו and י: בית/בתים -> בת, עיר/ערים -> ער."""
+    return w.replace("ו", "").replace("י", "")
+
+
 def mask(text: str, word: str) -> str:
-    """Replace the answer and its close forms (prefixed, inflected) with ___."""
+    """Replace the answer and its close forms (prefixed, inflected, plural) with ___.
+    Words are compared with final letters made ordinary (יהלום inside יהלומים)."""
     stem = word[:-1] if len(word) > 3 and word[-1] in "הת" else word   # e.g. ממשלה / ממשלת
+    W, ST, skel = _nf(word), _nf(stem), _nf(_skeleton(stem))
+
+    def forms(tok: str):
+        yield tok
+        for p in PREFIXES:
+            if tok.startswith(p) and len(tok) - len(p) >= 2:
+                yield tok[len(p):]
+
     def hide(m: re.Match) -> str:
         tok = m.group(0)
-        core = tok
-        for p in PREFIXES:
-            if core.startswith(p) and len(core) - len(p) >= 2:
-                core_wo = core[len(p):]
-                if core_wo.startswith(stem[:3]):
-                    core = core_wo
-                    break
-        if word in tok or (len(stem) >= 3 and core.startswith(stem)) or core == word:
+        if W in _nf(tok):
             return "___"
+        for core in forms(tok):
+            c = _nf(core)
+            if c == W or (len(stem) >= 3 and c.startswith(ST)):
+                return "___"
+            if len(skel) >= 2:                   # same letters once vowel letters and endings are gone
+                for cut in [""] + [x for x in SUFFIXES if core.endswith(x) and len(core) - len(x) >= 2]:
+                    if len(skel) <= 2 and not cut:
+                        continue              # עיר / עור: two letters alone say too little
+                    base = core[: len(core) - len(cut)] if cut else core
+                    if _nf(_skeleton(base)) == skel or (len(base) > 2 and base[-1] in "הת" and _nf(_skeleton(base[:-1])) == skel):
+                        return "___"
         return tok
+
     return re.sub(r"[א-ת]+", hide, text)
 
 
@@ -174,13 +206,20 @@ def fill(path: str, limit: int = 40) -> None:
         records = json.load(f)
     s = requests.Session()
     s.headers.update(UA)
-    done = 0
+    done = remasked = 0
     for e in records:
         if e.get("word") and "clues" not in e and done < limit:
             e["clues"] = clues_for(e["word"], s)
             done += 1
             print(f"{e['date']} #{e.get('puzzle')}: {len(e['clues'])} hints")
-    if done:
+        # saved hints get the current masking rules too (they improve over time)
+        for c in e.get("clues") or []:
+            m = mask(c.get("he", ""), e["word"]) if e.get("word") else c.get("he", "")
+            if m != c.get("he"):
+                c["he"] = m; remasked += 1
+    if remasked:
+        print(f"Re-masked {remasked} saved hint(s).")
+    if done or remasked:
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(records, f, ensure_ascii=False, indent=1)
         import os

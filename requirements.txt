@@ -1,3 +1,5 @@
-numpy
-requests
-truststore
+# What the solver, the site build and the hint fetcher need. Exact versions, so local runs and
+# GitHub Actions match; Dependabot proposes updates (.github/dependabot.yml).
+numpy==2.5.5
+requests==2.34.2
+truststore==0.10.5    # uses the computer's own certificates (fixes SSL errors on some Windows setups)
