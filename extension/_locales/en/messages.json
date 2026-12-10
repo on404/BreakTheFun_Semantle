@@ -1,6 +1,14 @@
 {
-  "extName": { "message": "BreakTheFun · Semantle calculator" },
-  "extDescription": { "message": "Word-vector calculator for Hebrew Semantle: score and rank against today's word without revealing it, nearest words and word sums." },
-  "actionTitle": { "message": "Semantle calculator" },
-  "menuTitle": { "message": "Calculate “%s” with the Semantle calculator" }
+  "extName": {
+    "message": "BreakTheFun · Semantle calculator"
+  },
+  "extDescription": {
+    "message": "Word vector calculator for Hebrew Semantle: score and rank against today's word without spoiling it, nearest words, and word math."
+  },
+  "actionTitle": {
+    "message": "Semantle calculator"
+  },
+  "menuTitle": {
+    "message": "Calculate \"%s\" in Semantle calculator"
+  }
 }
