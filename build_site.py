@@ -86,6 +86,27 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top
     return True
 
 
+def add_csp(out_dir: str) -> None:
+    """A Content-Security-Policy for each page: only this site's own scripts run, plus the page's
+    own inline scripts by their exact hash, so injected script could not run. (GitHub Pages can't
+    send headers, so it goes in a <meta> tag; built last, after every page is final.)"""
+    import base64, hashlib, re
+    for name in os.listdir(out_dir):
+        if not name.endswith(".html") or name.startswith("google"):
+            continue
+        path = os.path.join(out_dir, name)
+        page = open(path, encoding="utf-8").read()
+        inline = re.findall(r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)[^>]*>(.*?)</script>", page, re.S)
+        hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(x.encode("utf-8")).digest()).decode() + "'"
+                          for x in inline)
+        policy = ("default-src 'self'; script-src 'self' " + hashes + "; style-src 'self' 'unsafe-inline'; "
+                  "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+                  "object-src 'none'; base-uri 'self'; form-action 'self'")
+        page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="'
+                            + policy + '">\n<meta name="referrer" content="strict-origin-when-cross-origin">', 1)
+        open(path, "w", encoding="utf-8").write(page)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("src", nargs="?", default="site")
@@ -167,6 +188,7 @@ def main() -> None:
                 "<changefreq>daily</changefreq></url>\n</urlset>\n")
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
+    add_csp(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()
     print(f"Built {args.out}: latest puzzle #{latest.get('puzzle')} ({latest.get('date')}), "
           f"status: {(status or {}).get('outcome')}")

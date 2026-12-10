@@ -37,7 +37,7 @@ header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink);
          font: 700 18px var(--sans); letter-spacing: -.01em; margin-inline-end: auto; }
 .brand img { width: 40px; height: 40px; border-radius: 12px; display: block; }
-.brand b { color: var(--accent); font-weight: 800; }
+.brand b { color: var(--link); font-weight: 800; }
 .tabs { display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
 .tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; text-decoration: none;
           color: var(--dim); font: 400 15px var(--sans); white-space: nowrap; }
@@ -60,9 +60,9 @@ h2 { font: 700 22px/1.3 var(--sans); letter-spacing: -.01em; color: var(--ink); 
 .mono, td.mono { font-family: var(--sans); font-variant-numeric: tabular-nums; }
 
 /* ---------- last-run line ---------- */
-.status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 16px; padding: 6px 14px 6px 12px;
-          background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--dim); }
-.status > span:nth-child(2) { min-width: 0; }
+.status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 16px; padding: 7px 16px 7px 12px; max-width: 100%;
+          background: var(--panel); border: 1px solid var(--line); border-radius: 18px; font-size: 14px; color: var(--dim); }
+.status > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
 .status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent); }
 .status.warn .dot { background: var(--warm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warm) 22%, transparent); }
 .status.bad { color: var(--bad); border-radius: var(--r-md); }
@@ -147,8 +147,8 @@ td .aw { font: 700 19px var(--sans); direction: rtl; display: inline-block; curs
          padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--tile) 35%, transparent); }
 td .aw.shown { filter: none; cursor: default; background: transparent; }
 .badge { margin-inline-start: 10px; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--panel2); color: var(--dim); white-space: nowrap; }
-.badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
-.badge.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.badge.ok { color: color-mix(in srgb, var(--ok) 72%, var(--ink)); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.badge.bad { color: color-mix(in srgb, var(--bad) 72%, var(--ink)); background: color-mix(in srgb, var(--bad) 14%, transparent); }
 tr:target td { background: color-mix(in srgb, var(--tile) 18%, var(--panel)); }
 .empty { color: var(--dim); padding: 18px 0; }
 

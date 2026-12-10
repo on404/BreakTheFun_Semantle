@@ -178,6 +178,7 @@
       <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     </div>
   </header>
+  <main>
 
   <h1 class="he" data-i18n="P4">מחשבון וקטורים לסמנטעל</h1>
   <p class="intro" data-i18n="P5">איך סמנטעל מחליט ש"כפית" קרובה ל"גלקסיה"? כתבו מילה (או תרגיל חיבור וחיסור) וראו שלב אחר שלב איך הווקטור שלה נמדד מול המילה של היום.</p>
@@ -212,7 +213,7 @@
   <section class="calc" style="margin-top:12px">
     <div class="split" style="margin-top:0">
       <div class="stage">
-        <canvas id="cv" aria-label="3D view of the word vectors: drag to rotate" data-i18n-aria="C25"></canvas>
+        <canvas id="cv" role="img" aria-label="3D view of the word vectors: drag to rotate" data-i18n-aria="C25"></canvas>
         <div class="legend" aria-hidden="true">
           <span style="--c: var(--cool)" data-i18n="C26">+ added</span>
           <span style="--c: var(--hot)" data-i18n="C27">− subtracted</span>
@@ -282,6 +283,7 @@
     <p data-i18n="C49"></p>
   </div>
 
+  </main>
   <footer>
     <p data-i18n-html="C50"></p>
   </footer>
@@ -752,13 +754,15 @@
     await loadDay(pick);
   }
 
+  // the text after # in a shared link; a broken one is ignored rather than stopping the page
+  const fromHash = () => { try { return decodeURIComponent(location.hash.slice(1)).slice(0, 300); } catch (e) { return ""; } };
   window.addEventListener("hashchange", () => {   // back/forward and shared links
-    const t = decodeURIComponent(location.hash.slice(1));
+    const t = fromHash();
     if (W && t && t !== $("expr").value) { $("expr").value = t; go(); }
   });
 
   loadModel().then(setupDays).then(() => {
-    const start = decodeURIComponent(location.hash.slice(1)) || EXAMPLES[0];
+    const start = fromHash() || EXAMPLES[0];
     $("expr").value = start; setAxes(AX_PRESETS[0]); go(); requestAnimationFrame(frame); newRound();
   }).catch(() => {
     $("results").replaceChildren(el("li", "loading", t("C20")));

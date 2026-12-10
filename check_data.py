@@ -58,6 +58,8 @@ def check(records) -> list[str]:
         if clues is not None:
             if not isinstance(clues, list) or not all(isinstance(c, dict) and isinstance(c.get("he"), str) for c in clues):
                 errs.append(f"{date}: bad clues")
+            elif any(c.get("src") and not re.match(r"https://he\.(wiktionary|wikipedia)\.org/", str(c["src"])) for c in clues):
+                errs.append(f"{date}: a hint links somewhere other than Hebrew Wiktionary/Wikipedia")
             elif word and any(word in c["he"] for c in clues):
                 errs.append(f"{date}: a written hint gives the answer away")
         me = e.get("model_error")
