@@ -47,7 +47,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       # The word model (~72 MB) and its closest-word table are downloaded/computed once, then cached.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             hebrew_w2v_words.txt
@@ -55,7 +55,7 @@ jobs:
             hebrew_w2v_fp30000.npy
           key: hebrew-w2v-67855af-v1
 
-      - uses: actions/cache@v4     # each day's top-1000 list for the calculator, built once
+      - uses: actions/cache@v6     # each day's top-1000 list for the calculator, built once
         with:
           path: .top-cache
           key: top-1000-67855af-v1-${{ github.run_id }}

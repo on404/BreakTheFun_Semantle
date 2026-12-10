@@ -34,7 +34,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
 
       # the same cached word model as the nightly run (downloaded once if the cache is empty)
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: |
             hebrew_w2v_words.txt
