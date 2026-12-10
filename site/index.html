@@ -82,8 +82,8 @@
 
   // ---- hints: words climbing the game's own top-1000, then letters ----------
   function hintSteps(entry) {
-    const steps = (entry.ladder || []).map(([w, score, rank]) => ({
-      label: t("H15", { rank }), value: w, note: t("H16", { score: Number(score).toFixed(2) }), he: true }));
+    // written hints (Wiktionary / Wikipedia, answer masked), vaguest first, then letters
+    const steps = (entry.clues || []).map((c) => ({ label: t("CL_" + c.kind), value: c.he, he: true, long: true, src: c.src }));
     steps.push({ label: t("H17"), value: String([...entry.word].length) });
     steps.push({ label: t("H18"), value: [...entry.word][0], he: true });
     return steps;
@@ -100,9 +100,10 @@
       list.replaceChildren();
       steps.slice(0, shown).forEach((s) => {
         const li = el("li");
-        const v = el("span", "hv", s.value); if (s.he) { v.lang = "he"; v.dir = "rtl"; }
+        const v = el("span", "hv" + (s.long ? " long" : ""), s.value); if (s.he) { v.lang = "he"; v.dir = "rtl"; }
+        li.className = s.long ? "long" : "";
         li.append(el("span", "hl", s.label), v);
-        if (s.note) li.append(el("span", "hn", s.note));
+        if (s.src) { const a = el("a", "hn", t("CL_src")); a.href = s.src; a.target = "_blank"; a.rel = "noopener"; li.append(a); }
         list.append(li);
       });
       btn.hidden = shown >= steps.length;

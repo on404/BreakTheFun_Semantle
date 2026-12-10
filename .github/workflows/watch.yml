@@ -1,0 +1,40 @@
+name: Watch the game for changes
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"   # Mondays, 09:23 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # to record the first fingerprint
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
+      - name: Get the code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      # Fails (and GitHub emails you) if the game's API, version header or page markers changed.
+      - name: Compare with last time
+        run: python watch_game.py
+
+      - name: Save the first fingerprint
+        if: success()
+        run: |
+          git add monitor/game_fingerprint.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record the game's fingerprint"
+          git pull --rebase && git push

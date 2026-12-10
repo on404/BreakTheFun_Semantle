@@ -138,3 +138,8 @@ svg { direction: ltr; }
   .today { padding: 20px 16px; }
   .stat .v { font-size: 19px; }
 }
+/* written hints: longer text, own row */
+.hintlist li.long { grid-template-columns: 1fr auto; }
+.hintlist li.long .hv { grid-row: auto; grid-column: 1 / -1; font: 500 17px/1.5 var(--serif); }
+.hintlist li.long .hl { grid-column: 1; }
+.hintlist li.long .hn { grid-column: 2; grid-row: 1; color: var(--dim); }

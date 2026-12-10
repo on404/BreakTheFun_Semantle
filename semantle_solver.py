@@ -35,9 +35,16 @@ import numpy as np
 
 BASE_URL = os.environ.get("SEMANTLE_URL", "https://semantle.ishefi.com").rstrip("/")
 HEADERS = {
-    "X-SH-Version": "2023-09-10",
-    "User-Agent": "Mozilla/5.0 (semantle-solver)",
+    "X-SH-Version": "2023-09-10",  # the same version header the game's own page sends
+    # say who we are, so the game's author can see (and contact) who is calling
+    "User-Agent": "BreakTheFun-Semantle/1.0 (+https://github.com/on404/BreakTheFun_Semantle)",
 }
+MAX_REFUSALS = 6         # stop after this many "too many requests" replies, to stay polite
+MAX_UNKNOWN_STREAK = 8   # this many "unknown word" replies in a row means the API has changed
+
+
+class GameChanged(RuntimeError):
+    """The game's site or API no longer looks the way this script expects."""
 FIRST_PUZZLE_DATE = dt.date(2022, 2, 21)  # puzzle #1 (FIRST_DATE in the site's common/consts.py)
 HEB_WORD = re.compile(r"^[א-ת]{2,24}$")
 
@@ -173,6 +180,7 @@ class SemantleAPI:
         self.limiter = BurstLimiter()
         self._last = 0.0
         self.refusals = 0
+        self.unknown_streak = 0
 
     def _get(self, url: str, **kw):
         if self.delay > 0:  # fixed spacing (3 s never trips the limit)
@@ -206,19 +214,35 @@ class SemantleAPI:
                 time.sleep(3 * (attempt + 1))
                 continue
             if r.status_code == 429:
-                print("  ! rate limited; waiting for the next window", file=sys.stderr)
-                if self.delay > 0:
+                if self.refusals >= MAX_REFUSALS:
+                    raise RuntimeError(f"The game refused {self.refusals} requests (rate limited); "
+                                       "stopping to stay polite. A later run will try again.")
+                wait = r.headers.get("Retry-After")
+                wait = float(wait) if wait and wait.replace(".", "", 1).isdigit() else None
+                print(f"  ! rate limited; waiting {f'{wait:.0f}s' if wait else 'for the next window'}", file=sys.stderr)
+                if wait:
+                    time.sleep(min(wait, 120))
+                elif self.delay > 0:
                     time.sleep(10 * (attempt + 1))
                 continue
             if r.status_code in (400, 404, 422):
                 # 400 = "Word not found" in the game's model, 422 = rejected by its word regex
+                self.unknown_streak += 1
+                if self.unknown_streak >= MAX_UNKNOWN_STREAK:
+                    raise GameChanged(f"{self.unknown_streak} words in a row came back unknown "
+                                      f"(last reply {r.status_code}: {r.text[:120]!r}); the game's API may have changed.")
                 return None
             if r.status_code >= 500:
                 time.sleep(5 * (attempt + 1))
                 continue
             r.raise_for_status()
-            data = r.json()
-            item = data[-1] if isinstance(data, list) else data
+            try:
+                data = r.json()
+                item = data[-1] if isinstance(data, list) else data
+                assert isinstance(item, dict) and "similarity" in item
+            except Exception:
+                raise GameChanged(f"Unexpected reply from /api/distance: {r.text[:200]!r}") from None
+            self.unknown_streak = 0
             if item.get("egg") or item.get("similarity") is None:
                 return None  # easter egg or word not in the game's model
             return float(item["similarity"]), int(item.get("distance") or 0)
@@ -736,7 +760,7 @@ def main() -> None:
         if confirm_yesterday(records, day, hints):
             _write_json(args.record, sort_records(records))
         entry = next((e for e in records if e.get("date") == day and e.get("word")), None)
-        if entry and entry.get("ladder"):
+        if entry:
             finish("already_solved", f"Puzzle #{hints['puzzle']} is already solved; waiting for the next word.")
             return
 
@@ -752,15 +776,6 @@ def main() -> None:
         words, vecs = load_site_model(os.path.dirname(os.path.abspath(__file__)), api.s)
     print(f"Model: {len(words):,} words")
     idx = {w: i for i, w in enumerate(words)}
-
-    if entry:  # solved earlier by an older version: just add the hint words
-        known = {w: (sc, rk) for w, sc, rk in entry.get("path", [])}
-        entry["ladder"] = build_ladder(api, words, vecs, idx, entry["word"], known)
-        known.update({w: (sc, rk) for w, sc, rk in entry["ladder"]})
-        entry["model_error"] = model_error(vecs, idx, entry["word"], known)
-        write_record(args.record, entry)
-        finish("already_solved", f"Puzzle #{hints['puzzle']} was already solved; added hint words.")
-        return
 
     if "closest1" in hints:
         print(f"Puzzle #{hints['puzzle']}: the closest word scores {hints['closest1']}, "
@@ -785,11 +800,15 @@ def main() -> None:
     pace = f"one guess every {args.delay:g} seconds" if args.delay > 0 else "in bursts, as fast as the site allows"
     print(f"Guessing ({pace}; Ctrl+C to stop, run again to resume)\n")
     started = time.time()
+    stopped_by = None
     try:
         answer = solver.run(max_guesses=args.max_guesses, seeds=seeds)
     except KeyboardInterrupt:
         answer = None
         print("\nStopped.")
+    except RuntimeError as e:  # GameChanged, or the game refusing requests
+        answer, stopped_by = None, e
+        print(f"\nStopped: {e}", file=sys.stderr)
     finally:
         with open(hist_file, "w", encoding="utf-8") as f:
             json.dump(solver.history, f, ensure_ascii=False, indent=1)
@@ -806,6 +825,12 @@ def main() -> None:
             print(f"   {w:<16} {s:7.2f}  {('rank ' + str(r)) if r > 0 else ''}")
         print("Run again to continue, or add hints with --seed WORD.")
 
+    if stopped_by is not None:
+        # nothing is recorded for the day: the next run starts again (the guesses are kept)
+        if args.record:
+            finish("error", f"Stopped: {stopped_by}", 1)
+        sys.exit(1)
+
     if args.record:
         path = [[w, v[0], v[1]] for w, v in solver.history.items() if v[0] is not None]
         new = {
@@ -819,10 +844,8 @@ def main() -> None:
             "path": path,
         }
         if answer:
-            known = {w: (sc, rk) for w, sc, rk in path}
-            new["ladder"] = build_ladder(api, words, vecs, idx, answer, known)
-            known.update({w: (sc, rk) for w, sc, rk in new["ladder"]})
-            new["model_error"] = model_error(vecs, idx, answer, known)
+            # (written hints are added by hints.py from Wikipedia/Wiktionary: no extra game requests)
+            new["model_error"] = model_error(vecs, idx, answer, {w: (sc, rk) for w, sc, rk in path})
         write_record(args.record, new)
         print(f"Saved to {args.record}")
         if answer:
@@ -835,44 +858,6 @@ def main() -> None:
 # --------------------------------------------------------------------------- #
 # Website extras
 # --------------------------------------------------------------------------- #
-LADDER_TARGETS = (300, 700, 900, 970, 995)  # game ranks (1000 = the answer) for hints 1..5
-LADDER_PROBES = (1, 3, 6, 11, 18, 28, 42, 60, 85, 120, 170, 240)  # positions among common neighbours
-LADDER_COMMON = 40000  # "common word" = among the model's 40,000 most frequent
-
-
-def _giveaway(w: str, answer: str) -> bool:
-    """Too close in spelling to make a fair hint (contains it, or starts the same way)."""
-    return answer in w or (len(w) >= 3 and w in answer) or w[:3] == answer[:3]
-
-
-def build_ladder(api, words, vecs, idx, answer: str, known: dict) -> list:
-    """Hint words at rising ranks in the game's own top-1000 list. Asks the game about about
-    a dozen of our model's neighbours of the answer, then keeps the ones closest to each
-    target rank. Returns [[word, score, rank], ...], furthest first."""
-    a = idx.get(answer)
-    if a is None:
-        return []
-    sims = vecs @ vecs[a]
-    order = np.argsort(-sims)[:3000]
-    pool = {w: v for w, v in known.items() if v[1] and 0 < v[1] < 1000 and not _giveaway(w, answer)}
-    # common words only (the model lists words by frequency), so the hints are recognisable
-    fair = [words[i] for i in order if i != a and i < LADDER_COMMON and not _giveaway(words[i], answer)]
-    for pos in LADDER_PROBES:
-        if pos >= len(fair) or fair[pos] in pool:
-            continue
-        res = known.get(fair[pos]) or api.guess(fair[pos])
-        if res and 0 < res[1] < 1000:
-            pool[fair[pos]] = (res[0], res[1])
-    ladder, used = [], set()
-    for t in LADDER_TARGETS:
-        best = min((w for w in pool if w not in used), key=lambda w: abs(pool[w][1] - t), default=None)
-        if best is None:
-            break
-        used.add(best)
-        ladder.append([best, pool[best][0], pool[best][1]])
-    return sorted(ladder, key=lambda x: x[2])
-
-
 def model_error(vecs, idx, answer: str, known: dict) -> Optional[float]:
     """Typical gap (points) between the game's scores and our model's, for the stats page.
     If this jumps one day, the game has probably changed its model."""
