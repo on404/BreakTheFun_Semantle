@@ -133,14 +133,14 @@ jobs:
         if: always() && steps.pub.outputs.go == 'true'
         with:
           path: _site
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
         if: always() && steps.pub.outputs.go == 'true'
         continue-on-error: true      # GitHub sometimes can't see the upload yet; retried below
       - name: Wait before trying the publish again
         if: always() && steps.deployment.outcome == 'failure'
         run: sleep 30
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment_retry
         if: always() && steps.deployment.outcome == 'failure'
 
