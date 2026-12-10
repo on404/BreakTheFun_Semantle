@@ -49,6 +49,8 @@ jobs:
       - name: Pack the extension (checks versions and files first)
         run: python build_extension.py _site dist
 
+      # GitHub's release API sometimes does the work and still answers 500 in this SHA-256 repository,
+      # so each step is followed by a look at the release itself, and that look decides.
       - name: Attach the packs to a release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,16 +58,24 @@ jobs:
         run: |
           V=$(python -c "import json;print(json.load(open('dist/version.json'))['version'])")
           TAG="extension-v$V"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.zip --clobber
-            gh release edit "$TAG" --draft=false      # finish a release an earlier run left as a draft
-            echo "Updated the files of $TAG"
-          else
-            # make the tag with git first: GitHub's API can't create tags in a SHA-256 repository itself
+          NOTES="The Semantle calculator for the toolbar. Chrome, Edge, Brave and Opera: breakthefun-chromium.zip. Firefox: breakthefun-firefox.zip. Safari: breakthefun-safari.zip (for Xcode's safari-web-extension-converter)."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
             if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
               git tag "$TAG" HEAD && git push origin "refs/tags/$TAG"
             fi
-            gh release create "$TAG" dist/*.zip --verify-tag --title "Browser extension $V" \
-              --notes "The Semantle calculator for the toolbar. Chrome, Edge, Brave and Opera: breakthefun-chromium.zip. Firefox: breakthefun-firefox.zip. Safari: breakthefun-safari.zip (for Xcode's safari-web-extension-converter)."
-            echo "Created $TAG"
+            gh release create "$TAG" --verify-tag --title "Browser extension $V" --notes "$NOTES" || echo "(create answered an error; checking)"
+            sleep 5
           fi
+          gh release upload "$TAG" dist/*.zip --clobber || echo "(upload answered an error; checking)"
+          gh release edit "$TAG" --draft=false >/dev/null 2>&1 || echo "(publish answered an error; checking)"
+          sleep 5
+          python - "$TAG" <<'PY'
+          import json, subprocess, sys
+          r = json.loads(subprocess.run(["gh", "release", "view", sys.argv[1], "--json", "isDraft,assets,url"],
+                                        capture_output=True, text=True, check=True).stdout)
+          names = {a["name"]: a["size"] for a in r["assets"]}
+          want = json.load(open("dist/version.json"))["files"]
+          missing = [f for f in want if not names.get(f)]
+          print(r["url"], "| draft:", r["isDraft"], "| files:", sorted(names))
+          sys.exit(1 if missing or r["isDraft"] else 0)
+          PY
