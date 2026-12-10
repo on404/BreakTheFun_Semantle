@@ -23,11 +23,9 @@ jobs:
     steps:
       # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
       - name: Get the code
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${GITHUB_REPOSITORY}.git" .   # public: no token needed
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version-file: .python-version
           cache: pip
@@ -35,7 +33,7 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
           path: |
             hebrew_w2v_words.txt
@@ -56,12 +54,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          g() { git -c http.extraheader="$AUTH" "$@"; }   # the token is passed per command, never saved in .git/config
           V=$(python -c "import json;print(json.load(open('dist/version.json'))['version'])")
           TAG="extension-v$V"
           NOTES="The Semantle calculator for the toolbar. Chrome, Edge, Brave and Opera: breakthefun-chromium.zip. Firefox: breakthefun-firefox.zip. Safari: breakthefun-safari.zip (for Xcode's safari-web-extension-converter)."
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
-              git tag "$TAG" HEAD && git push origin "refs/tags/$TAG"
+            if ! g ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+              git tag "$TAG" HEAD && g push origin "refs/tags/$TAG"
             fi
             gh release create "$TAG" --verify-tag --title "Browser extension $V" --notes "$NOTES" || echo "(create answered an error; checking)"
             sleep 5

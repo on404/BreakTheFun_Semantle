@@ -15,11 +15,9 @@ jobs:
     steps:
       # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
       - name: Get the code
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${GITHUB_REPOSITORY}.git" .   # public: no token needed
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version-file: .python-version
 
@@ -31,10 +29,14 @@ jobs:
 
       - name: Save the first fingerprint
         if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          g() { git -c http.extraheader="$AUTH" "$@"; }   # the token is passed per command, never saved in .git/config
           git add monitor/game_fingerprint.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Record the game's fingerprint"
-          git pull --rebase && git push
+          g pull --rebase && g push

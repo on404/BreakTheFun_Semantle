@@ -62,6 +62,9 @@ def check(records) -> list[str]:
                 errs.append(f"{date}: a hint links somewhere other than Hebrew Wiktionary/Wikipedia")
             elif word and any(word in c["he"] for c in clues):
                 errs.append(f"{date}: a written hint gives the answer away")
+        tries = e.get("clue_tries")
+        if tries is not None and not (isinstance(tries, int) and 0 <= tries <= 20):
+            errs.append(f"{date}: clue_tries {tries!r} out of range")
         me = e.get("model_error")
         if me is not None and not (is_num(me) and 0 <= me < 50):
             errs.append(f"{date}: model_error {me!r} out of range")
@@ -71,6 +74,19 @@ def check(records) -> list[str]:
     if dates != sorted(dates, reverse=True):
         errs.append("days are not in newest-first order")
     return errs
+
+
+def warnings(records: list) -> list[str]:
+    """Not errors, but worth a look: the newest day's gap between the game's scores and our model
+    jumping well above the recent norm usually means the game switched to a different model."""
+    gaps = [e["model_error"] for e in records if isinstance(e, dict) and isinstance(e.get("model_error"), (int, float))]
+    if len(gaps) < 4:
+        return []
+    newest, recent = gaps[0], sorted(gaps[1:8])
+    median = recent[len(recent) // 2]
+    if newest > median + 1.5 or newest > 5:
+        return [f"model gap {newest:.2f} on the newest day (recent median {median:.2f}): the game may have changed its model"]
+    return []
 
 
 def main(path: str) -> None:
@@ -85,6 +101,8 @@ def main(path: str) -> None:
         for x in errs:
             print("  -", x)
         sys.exit(1)
+    for w in warnings(records):
+        print(f"::warning::{w}")          # shows on the GitHub run; the check itself still passes
     print(f"{path}: OK ({len(records)} days)")
 
 

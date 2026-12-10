@@ -15,30 +15,60 @@ on:
   repository_dispatch:     # an outside scheduler can start a run too, in case GitHub's schedule slips
     types: [crack]
 
-permissions:
-  contents: write   # commit site/data/answers.json
-  pages: write      # publish the website
-  id-token: write
+# Each job gets only what it needs: "check" reads, "crack" may push the archive, "deploy" may publish
+# the site. Nothing else can write.
+permissions: {}
 
 concurrency:
   group: crack
   cancel-in-progress: false
 
 jobs:
+  # Seconds, no installs: is today's word already in the archive? Then a scheduled run stops here.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      skip: ${{ steps.q.outputs.skip }}
+      puzzle: ${{ steps.q.outputs.puzzle }}
+    steps:
+      - name: Already solved today?
+        id: q
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          curl -fsS -m 20 --retry 3 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/site/data/answers.json" -o answers.json || echo "[]" > answers.json
+          python3 - <<'PY'
+          import datetime as dt, json, os
+          today = dt.datetime.now(dt.timezone.utc).date()          # the game changes words at 00:00 UTC
+          puzzle = (today - dt.date(2022, 2, 21)).days + 1
+          try:
+              done = any(e.get("puzzle") == puzzle and e.get("word") for e in json.load(open("answers.json")))
+          except Exception:
+              done = False
+          skip = done and os.environ["EVENT"] == "schedule"
+          print(f"Puzzle #{puzzle}: {'already solved' if done else 'not solved yet'}" + (" - nothing to do." if skip else ""))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"skip={'true' if skip else 'false'}\npuzzle={puzzle}\n")
+          PY
+
   crack:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write   # commit site/data/answers.json
+    outputs:
+      publish: ${{ steps.pub.outputs.go }}
     steps:
       # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
       - name: Get the code
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${GITHUB_REPOSITORY}.git" .   # public: no token needed
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version-file: .python-version
           cache: pip
@@ -47,7 +77,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       # The word model (~72 MB) and its closest-word table are downloaded/computed once, then cached.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
           path: |
             hebrew_w2v_words.txt
@@ -55,17 +85,11 @@ jobs:
             hebrew_w2v_fp30000.npy
           key: hebrew-w2v-67855af-v1
 
-      - uses: actions/cache@v6     # each day's top-1000 list for the calculator, built once
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - each day's top-1000 list for the calculator, built once
         with:
           path: .top-cache
-          key: top-1000-67855af-v1-${{ github.run_id }}
+          key: top-1000-67855af-v1-${{ needs.check.outputs.puzzle }}
           restore-keys: top-1000-67855af-v1-
-
-      # Quick look at the game's page and scripts first: a change is flagged on the run (the solver
-      # still tries, and stops by itself if the game's replies look wrong). The weekly watch records it.
-      - name: Check the game for changes
-        continue-on-error: true
-        run: python watch_game.py || { echo "::warning::The game's page or API changed since the last recorded fingerprint."; exit 1; }
 
       - name: Crack the word
         id: crack
@@ -85,7 +109,11 @@ jobs:
       - name: Save the result
         id: save
         if: always() && steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          g() { git -c http.extraheader="$AUTH" "$@"; }   # the token is passed per command, never saved in .git/config
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data/answers.json
@@ -96,10 +124,17 @@ jobs:
           git commit -m "Word of the day ($(date -u +%FT%H:%MZ))"
           echo "changed=true" >> "$GITHUB_OUTPUT"
           for attempt in 1 2 3; do
-            git pull --rebase && git push && exit 0
+            g pull --rebase && g push && exit 0
             echo "Push failed (attempt $attempt); retrying"; sleep $((attempt * 10))
           done
           exit 1
+
+      # The game's page and scripts, after the solve (so these requests never count against the solver's
+      # rate-limit budget): a change is flagged on the run; the weekly watch records it.
+      - name: Check the game for changes
+        if: always()
+        continue-on-error: true
+        run: python watch_game.py || { echo "::warning::The game's page or API changed since the last recorded fingerprint."; exit 1; }
 
       # A scheduled run that only finds the word already solved, with nothing new to save,
       # leaves the site as it is. Manual runs, new words and failures always publish.
@@ -114,8 +149,6 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/configure-pages@v6
-        if: always() && steps.pub.outputs.go == 'true'
       - name: Announce on Telegram (only if the secrets are set)
         if: always() && steps.pub.outputs.go == 'true'
         env:
@@ -129,28 +162,48 @@ jobs:
       - name: Pack the browser extension
         if: always() && steps.pub.outputs.go == 'true'
         run: python build_extension.py _site _site/extension || echo "Extension not packed (no word model this run)"
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5.0.0
         if: always() && steps.pub.outputs.go == 'true'
         with:
           path: _site
-      - uses: actions/deploy-pages@v5
+
+  deploy:
+    needs: crack
+    if: always() && needs.crack.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write      # publish the website
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d   # v6.0.0
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1
         id: deployment
-        if: always() && steps.pub.outputs.go == 'true'
         continue-on-error: true      # GitHub sometimes can't see the upload yet; retried below
       - name: Wait before trying the publish again
-        if: always() && steps.deployment.outcome == 'failure'
+        if: steps.deployment.outcome == 'failure'
         run: sleep 30
-      - uses: actions/deploy-pages@v5
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1
         id: deployment_retry
-        if: always() && steps.deployment.outcome == 'failure'
+        if: steps.deployment.outcome == 'failure'
 
-      # Optional dead-man's switch: with a healthchecks.io check URL in the HEALTHCHECK_URL secret,
-      # a failed run, or no run at all for a day, sends an alert.
+  # Optional dead-man's switch: with a healthchecks.io check URL in the HEALTHCHECK_URL secret,
+  # a failed run, or no run at all for a day, sends an alert.
+  report:
+    needs: [check, crack, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
       - name: Report to healthchecks.io
-        if: always()
         env:
           HC: ${{ secrets.HEALTHCHECK_URL }}
+          RESULTS: ${{ needs.check.result }} ${{ needs.crack.result }} ${{ needs.deploy.result }}
         run: |
           [ -z "$HC" ] && { echo "No HEALTHCHECK_URL secret; skipping."; exit 0; }
-          if [ "${{ job.status }}" = "success" ]; then curl -fsS -m 10 --retry 3 "$HC" >/dev/null
-          else curl -fsS -m 10 --retry 3 "$HC/fail" >/dev/null; fi
+          case " $RESULTS " in *" failure "*|*" cancelled "*) curl -fsS -m 10 --retry 3 "$HC/fail" >/dev/null ;;
+            *) curl -fsS -m 10 --retry 3 "$HC" >/dev/null ;; esac

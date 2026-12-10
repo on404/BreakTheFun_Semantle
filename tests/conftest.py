@@ -26,4 +26,4 @@ def model():
     except Exception as e:  # pragma: no cover - only without network
         pytest.skip(f"word model not available: {e}")
     F = S.fingerprints(vecs, os.path.join(folder, f"hebrew_w2v_fp{S.FP_POOL}.npy"))
-    return words, vecs, F
+    return words, vecs, F, S.game_pool_size(folder)

@@ -8,6 +8,7 @@ the last run did), feed.xml (RSS) and sitemap.xml.
 """
 import argparse
 import datetime as dt
+from zoneinfo import ZoneInfo
 import json
 import re
 import os
@@ -144,15 +145,14 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> No
 
 
 def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr, esc) -> str:
-    il = (now + dt.timedelta(hours=2)).date().isoformat()    # Israel date, near enough at night
-    days = {now.date().isoformat(), il, (now + dt.timedelta(hours=3)).date().isoformat()}
+    il = now.astimezone(ZoneInfo("Asia/Jerusalem")).date().isoformat()
+    days = {now.astimezone(dt.timezone.utc).date().isoformat(), il}
     entries = sorted((e for e in answers if e.get("date")), key=lambda e: e["date"], reverse=True)
     today = next((e for e in entries if e["date"] in days), None)
     # last run line
     if status and status.get("outcome") and status.get("checked_at"):
         when = dt.datetime.fromisoformat(status["checked_at"].replace("Z", "+00:00"))
-        il_off = 3 if 3 < when.month < 11 else 2                     # summer time, roughly
-        w = when + dt.timedelta(hours=il_off)
+        w = when.astimezone(ZoneInfo("Asia/Jerusalem"))
         at = f"{w.day} ב{HE_MONTHS[w.month - 1]}, {w:%H:%M}"
         words = {"solved": "H39", "already_solved": "H40", "not_solved": "H41", "error": "H42"}
         cls = "bad" if status["outcome"] == "error" else "warn" if status["outcome"] == "not_solved" else "ok"

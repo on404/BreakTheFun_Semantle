@@ -4,13 +4,17 @@ name: Checks
 # Hebrew/English texts, the archive's shape and the browser extension's manifests.
 on:
   push:
-    branches: ["**"]
+    branches: [main]          # pull requests (including Dependabot's) are tested by the pull_request trigger
     paths-ignore: ["site/data/answers.json", "monitor/**"]   # the nightly run checks its own data
   pull_request: {}
   workflow_dispatch: {}
 
 permissions:
   contents: read
+
+concurrency:                  # a newer push to the same branch or PR replaces the older run
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -19,13 +23,11 @@ jobs:
     steps:
       # A plain clone: this repository uses Git's SHA-256 format, which actions/checkout can't fetch.
       - name: Get the code
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .   # public: no token needed
           git fetch --depth 1 origin "$GITHUB_REF" && git checkout --quiet FETCH_HEAD
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
         with:
           python-version-file: .python-version
           cache: pip
@@ -34,7 +36,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
 
       # the same cached word model as the nightly run (downloaded once if the cache is empty)
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
           path: |
             hebrew_w2v_words.txt

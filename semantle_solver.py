@@ -29,7 +29,7 @@ import os
 import re
 import sys
 import time
-from typing import Callable, Optional
+from typing import Callable, Iterable, Optional
 
 import numpy as np
 
@@ -369,6 +369,14 @@ def load_site_model(folder: str, session) -> tuple[list[str], np.ndarray]:
 
 
 FP_POOL = 30000  # words that get a fingerprint (secrets are almost always among them)
+GAME_POOL = 10001  # the game picks its secret from its model's first 10,001 words
+
+
+def game_pool_size(folder: str) -> int:
+    """How many of our (Hebrew-only) words fall inside the game's secret pool: the pool is the first
+    GAME_POOL entries of the model's own list, which also holds a few non-Hebrew tokens we drop."""
+    raw = open(os.path.join(folder, "hebrew_w2v_words.txt"), encoding="utf-8").read().split("\n")
+    return sum(1 for w in raw[:GAME_POOL] if HEB_WORD.match(w))
 
 
 def fingerprints(vecs: np.ndarray, cache: str, n_pool: int = FP_POOL) -> np.ndarray:
@@ -479,7 +487,10 @@ class Solver:
     K = 300            # likely secrets considered when choosing a probe
     n_probe = 4000     # common words that may serve as probes
     prior_scale = 4.0  # weight of the "ordinary word" prior
-    pool_size, pool_bonus = 10001, 1.0  # secrets are usually among the most common words
+    # The game draws the secret from the first 10,001 words of its model (randint(0, 10000) in the
+    # server code) and never repeats one: words outside that pool, or past answers, start far behind.
+    # A penalty rather than a ban, so clear evidence can still win (simulated: 6.68 -> 6.17 guesses).
+    pool_size, pool_bonus, pool_outside = 10001, 0.0, -12.0
     n_seeds = 0        # fixed opening guesses (0: openers are chosen like any probe)
     K_open = 3000      # likely secrets considered for the first few guesses
     fp_shape_sigma = 1.2   # home-page hints: how closely their pattern must match (points)
@@ -494,7 +505,8 @@ class Solver:
     stall_after, explore_k = 5, 15  # exploring when stuck
 
     def __init__(self, words: list[str], vecs: np.ndarray, oracle: Oracle,
-                 history: Optional[dict] = None, verbose: bool = True):
+                 history: Optional[dict] = None, verbose: bool = True,
+                 pool_size: Optional[int] = None, past_answers: Iterable[str] = ()):
         self.words, self.vecs, self.oracle = words, vecs, oracle
         self.idx = {w: i for i, w in enumerate(words)}
         # word -> [similarity, rank]   (similarity None = unknown to the game)
@@ -506,8 +518,13 @@ class Solver:
         self.prior = -self.freq_w * np.log1p(np.arange(n) / 1000.0)
         self.prior += np.array([base_word_bonus(w, self.idx, i) for i, w in enumerate(words)],
                                dtype=np.float32)
-        self.pool = np.zeros(n, np.float32)
+        if pool_size is not None:
+            self.pool_size = pool_size
+        self.pool = np.full(n, self.pool_outside, np.float32)
         self.pool[:self.pool_size] = self.pool_bonus
+        for w in past_answers:                    # the game never reuses a secret
+            if w in self.idx:
+                self.pool[self.idx[w]] = self.pool_outside
         self.cur_sigma = self.sigma
         self.fp_ll: Optional[np.ndarray] = None
         self.mode = "score"
@@ -786,6 +803,10 @@ def main() -> None:
     if "closest1" in hints:
         print(f"Puzzle #{hints['puzzle']}: the closest word scores {hints['closest1']}, "
               f"10th closest {hints['closest10']}, 1000th closest {hints['closest1000']}")
+    elif not args.vectors and not args.fasttext:
+        # worth about 3 guesses a night: say so loudly (a GitHub warning when run in Actions)
+        print("::warning::Could not read the closest-word scores from the game's home page; "
+              "guessing without them. The page may have changed.")
 
     # Guesses are saved per day, so you can stop (Ctrl+C) and resume for free.
     hist_file = f"semantle_guesses_{day}.json"
@@ -793,7 +814,10 @@ def main() -> None:
     if history:
         print(f"Resuming with {len(history)} saved guesses from {hist_file}")
 
-    solver = Solver(words, vecs, api.guess, history)
+    folder = os.path.dirname(os.path.abspath(__file__))
+    pool_n = None if (args.vectors or args.fasttext) else game_pool_size(folder)
+    past = [e["word"] for e in (read_records(args.record) if args.record else []) if e.get("word") and e.get("date") != day]
+    solver = Solver(words, vecs, api.guess, history, pool_size=pool_n, past_answers=past)
     solver.force_pattern = args.fasttext
     seeds = (args.seed or []) + SEEDS
     # fastText is far from the site's model: start with the 24 fixed, varied openers.

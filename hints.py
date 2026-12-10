@@ -12,6 +12,7 @@ Texts are CC BY-SA; the site credits the source of every hint.
     python hints.py אחריות                            # preview the hints for a word
 """
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -54,13 +55,36 @@ def _nf(w: str) -> str:
     return w.translate(FINALS)
 
 
+def _root(w: str) -> str:
+    """Consonants that carry the root: without vowel letters (ו י א ה), a plural/dual ים ending, and
+    with ordinary final letters. עימות -> עמת, התעמת -> תעמת, אופניים -> פנ, נחקר -> נחקר.
+    (ות stays: in עימות or חנות it is part of the word.)"""
+    w = _nf(w)
+    if len(w) > 4 and w.endswith(_nf("ים")):
+        w = w[:-2]
+    return "".join(c for c in w if c not in "ויאה")
+
+
+def _subseq(need: str, have: str) -> bool:
+    it = iter(have)
+    return all(c in it for c in need)
+
+
 def _skeleton(w: str) -> str:
     """Letters without the vowel letters ו and י: בית/בתים -> בת, עיר/ערים -> ער."""
     return w.replace("ו", "").replace("י", "")
 
 
-def mask(text: str, word: str) -> str:
+def _rules_hide(tok: str, word: str) -> bool:
+    """The spelling rules alone: is this token the answer, or a prefixed/inflected/plural form of it?"""
+    return mask(tok, word, sim=None) != tok
+
+
+def mask(text: str, word: str, sim=None) -> str:
     """Replace the answer and its close forms (prefixed, inflected, plural) with ___.
+    With sim (token -> similarity to the answer, from the word model, or None if unknown), the model
+    has the last word: rule hits it scores as unrelated are shown again (ספרד for ספר), and words that
+    share the answer's root letters and score as related are hidden too (התעמת for עימות).
     Words are compared with final letters made ordinary (יהלום inside יהלומים)."""
     stem = word[:-1] if len(word) > 3 and word[-1] in "הת" else word   # e.g. ממשלה / ממשלת
     W, ST, skel = _nf(word), _nf(stem), _nf(_skeleton(stem))
@@ -88,7 +112,26 @@ def mask(text: str, word: str) -> str:
                         return "___"
         return tok
 
-    return re.sub(r"[א-ת]+", hide, text)
+    if sim is None:
+        return re.sub(r"[א-ת]+", hide, text)
+    need = _root(word)
+
+    def judged(m: re.Match) -> str:
+        tok = m.group(0)
+        if _nf(tok) == W:
+            return "___"
+        s = sim(tok)
+        by_rules = hide(m) != tok
+        if by_rules:
+            whole = len(word) >= 4 and W in _nf(tok)        # יהלומן still shows יהלום: keep hidden
+            # a word with the answer's whole root (חוקר for חקירה) needs to be clearly unrelated to show
+            same_root = len(need) >= 2 and _subseq(need, _root(tok))
+            return tok if (s is not None and s < (0.30 if same_root else 0.40) and not whole) else "___"
+        if s is not None and s >= 0.45 and len(need) >= 2 and _subseq(need, _root(tok)) and len(_root(tok)) <= len(need) + 2:
+            return "___"
+        return tok
+
+    return re.sub(r"[א-ת]+", judged, text)
 
 
 def short(text: str) -> str:
@@ -169,23 +212,34 @@ def wikipedia(word: str, s: requests.Session) -> dict:
             "url": (d.get("content_urls") or {}).get("desktop", {}).get("page")}
 
 
-def clues_for(word: str, s: requests.Session = None) -> list:
+class FetchFailed(RuntimeError):
+    """Neither Wiktionary nor Wikipedia answered: try again another night, don't save 'no hints'."""
+
+
+MAX_CLUE_TRIES = 4   # nights a day with no hints is looked up again (sources get new articles)
+
+
+def clues_for(word: str, s: requests.Session = None, sim=None) -> list:
     """[{kind, he, src}] from vague to specific; [] if nothing usable was found."""
     s = s or requests.Session()
     s.headers.update(UA)
-    wt, wp = {}, {}
+    wt, wp, failed = {}, {}, 0
     try:
         wt = wiktionary(word, s)
     except Exception as e:
+        failed += 1
         print(f"  Wiktionary: {e}", file=sys.stderr)
     try:
         wp = wikipedia(word, s)
     except Exception as e:
+        failed += 1
         print(f"  Wikipedia: {e}", file=sys.stderr)
+    if failed == 2:
+        raise FetchFailed(f"both sources failed for {word}")
     wikt_src = f"https://he.wiktionary.org/wiki/{urllib.parse.quote(word)}"
     out, seen = [], set()
     def add(kind, text, src):
-        text = short(mask(text, word)).strip()
+        text = short(mask(text, word, sim)).strip()
         if len(text) < 3 or text in seen or text.replace("___", "").strip(" ,.;:-") == "":
             return
         seen.add(text)
@@ -201,20 +255,52 @@ def clues_for(word: str, s: requests.Session = None) -> list:
     return out
 
 
+def model_judge(folder: str):
+    """word -> (token -> similarity) from the solver's word model, if its files are already here
+    (the nightly run has them cached); None otherwise, and the spelling rules work alone."""
+    if not os.path.exists(os.path.join(folder, "hebrew_w2v_vectors.npy")):
+        return None
+    try:
+        import semantle_solver as S
+        words, vecs = S.load_site_model(folder, requests.Session())
+    except Exception as e:  # never let hints fail because of the model
+        print(f"  (word model not used: {e})", file=sys.stderr)
+        return None
+    idx = {w: i for i, w in enumerate(words)}
+
+    def for_word(word):
+        if word not in idx:
+            return None
+        v = vecs[idx[word]]
+        return lambda t: float(vecs[idx[t]] @ v) if t in idx else None
+    return for_word
+
+
 def fill(path: str, limit: int = 40) -> None:
     with open(path, encoding="utf-8") as f:
         records = json.load(f)
     s = requests.Session()
     s.headers.update(UA)
+    judge = model_judge(os.environ.get("BTF_MODEL_DIR", os.path.dirname(os.path.abspath(__file__))))
     done = remasked = 0
     for e in records:
-        if e.get("word") and "clues" not in e and done < limit:
-            e["clues"] = clues_for(e["word"], s)
+        retry = e.get("clues") == [] and e.get("clue_tries", 1) < MAX_CLUE_TRIES
+        if e.get("word") and ("clues" not in e or retry) and done < limit:
+            try:
+                found = clues_for(e["word"], s, judge(e["word"]) if judge else None)
+            except FetchFailed as err:
+                print(f"{e['date']} #{e.get('puzzle')}: {err}; will try again next run")
+                continue
             done += 1
+            e["clues"] = found
+            if found:
+                e.pop("clue_tries", None)
+            else:                                   # nothing usable yet: count the night, look again later
+                e["clue_tries"] = e.get("clue_tries", 0) + 1
             print(f"{e['date']} #{e.get('puzzle')}: {len(e['clues'])} hints")
         # saved hints get the current masking rules too (they improve over time)
         for c in e.get("clues") or []:
-            m = mask(c.get("he", ""), e["word"]) if e.get("word") else c.get("he", "")
+            m = mask(c.get("he", ""), e["word"], judge(e["word"]) if judge else None) if e.get("word") else c.get("he", "")
             if m != c.get("he"):
                 c["he"] = m; remasked += 1
     if remasked:
@@ -222,7 +308,6 @@ def fill(path: str, limit: int = 40) -> None:
     if done or remasked:
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(records, f, ensure_ascii=False, indent=1)
-        import os
         os.replace(path + ".tmp", path)
     print(f"Added hints for {done} day(s).")
 

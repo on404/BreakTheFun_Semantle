@@ -7,7 +7,7 @@ import pytest
 import semantle_solver as S
 
 
-def replay_oracle(entry, words, vecs, idx, rng, noise=2.0, distort=None):
+def replay_oracle(entry, words, vecs, idx, rng, noise=2.56, distort=None):   # 2.56: the measured model gap
     secret = idx[entry["word"]]
     V = vecs if distort is None else distort
     sims = 100.0 * (V @ V[secret])
@@ -34,9 +34,32 @@ def days(answers, n):
     return [e for e in answers if e.get("word")][:n]
 
 
+def solve_day(model, answers, e, seed):
+    """The production setup: the game's secret pool, past answers left out, home-page hints if saved."""
+    words, vecs, F, pool_n = model
+    idx = {w: i for i, w in enumerate(words)}
+    guess, asked = replay_oracle(e, words, vecs, idx, np.random.default_rng(seed))
+    past = [x["word"] for x in answers if x.get("word") and x["date"] != e["date"]]
+    solver = S.Solver(words, vecs, guess, verbose=False, pool_size=pool_n, past_answers=past)
+    h = e.get("hints") or {}
+    solver.set_hints(F, (h.get("closest1"), h.get("closest10"), h.get("closest1000")))
+    return solver.run(max_guesses=60), len(asked)
+
+
+def test_efficiency_does_not_regress(model, answers):
+    """Average guesses over every archived day, replayed. Today about 6.5; a real regression shows."""
+    counts = []
+    for k, e in enumerate(days(answers, 50)):
+        found, n = solve_day(model, answers, e, seed=k)
+        assert found == e["word"]
+        counts.append(n)
+    assert sum(counts) / len(counts) <= 8.0, counts
+    assert max(counts) <= 14, counts
+
+
 @pytest.mark.parametrize("k", range(11))
 def test_score_matching_finds_archived_words(model, answers, k):
-    words, vecs, F = model
+    words, vecs, F, _ = model
     idx = {w: i for i, w in enumerate(words)}
     sample = days(answers, 11)
     if k >= len(sample):
@@ -52,7 +75,7 @@ def test_score_matching_finds_archived_words(model, answers, k):
 
 
 def test_incomplete_home_page_hints_are_ignored(model):
-    words, vecs, F = model
+    words, vecs, F, _ = model
     solver = S.Solver(words, vecs, lambda w: (10.0, 0), verbose=False)
     solver.set_hints(F, (None, None, None))
     assert solver.fp_ll is None
@@ -64,7 +87,7 @@ def test_incomplete_home_page_hints_are_ignored(model):
 def test_pattern_matching_fallback_when_scores_are_far_off(model, answers, k):
     """Scores from a noticeably different model (as if the game retrained): pattern matching must
     still get there."""
-    words, vecs, _ = model
+    words, vecs, _, _ = model
     idx = {w: i for i, w in enumerate(words)}
     e = days(answers, 2)[k]
     rng = np.random.default_rng(100 + k)
