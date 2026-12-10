@@ -162,6 +162,10 @@
   .gfoot { display: flex; gap: 14px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
   .gfoot .sc { font: 700 14px var(--sans); color: var(--dim); }
   @media (max-width: 560px) { .axes { grid-template-columns: 1fr auto 1fr; } .axes .lab { grid-column: 1 / -1; } .plane canvas { height: 320px; } .gopts button { flex: 1 1 40%; } }
+  .ext p { margin: 0 0 12px; color: var(--dim); }
+  .extlinks { display: flex; gap: 8px; flex-wrap: wrap; }
+  .extlinks a { padding: 8px 14px; border-radius: 999px; background: var(--panel2); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+  .extlinks a:hover { outline: 1.5px solid var(--accent); }
 </style>
 </head>
 <body data-title="T3">
@@ -261,6 +265,16 @@
     <div class="gopts" id="gOpts"></div>
     <div class="msg" id="gOut" aria-live="polite"></div>
     <div class="gfoot"><button type="button" class="ghost" id="gNext" data-i18n="K23">Next</button><span class="sc" id="gScore"></span></div>
+  </section>
+
+  <h2 id="extH" data-i18n="B9">The calculator as a browser extension</h2>
+  <section class="calc ext">
+    <p data-i18n="B10">Score and rank against today's word right from your toolbar, and right-click any word on any site to calculate it.</p>
+    <div class="extlinks">
+      <a href="extension/breakthefun-chromium.zip" download data-i18n="B11">Download for Chrome, Edge, Brave and Opera</a>
+      <a href="extension/breakthefun-firefox.zip" download data-i18n="B12">Download for Firefox</a>
+      <a href="extension/breakthefun-safari.zip" download data-i18n="B13">Download for Safari (source for Xcode)</a>
+    </div>
   </section>
 
   <h2 id="triesH" hidden data-i18n="C33">Your tries against this day's word</h2>

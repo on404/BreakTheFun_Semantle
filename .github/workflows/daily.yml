@@ -120,6 +120,9 @@ jobs:
       - name: Build the website
         if: always() && steps.pub.outputs.go == 'true'
         run: python build_site.py site _site --status status.json --outcome "${{ steps.crack.outcome }}" --top-cache .top-cache
+      - name: Pack the browser extension
+        if: always() && steps.pub.outputs.go == 'true'
+        run: python build_extension.py _site _site/extension || echo "Extension not packed (no word model this run)"
       - uses: actions/upload-pages-artifact@v3
         if: always() && steps.pub.outputs.go == 'true'
         with:

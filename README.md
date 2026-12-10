@@ -32,6 +32,10 @@ a guess into a score.
   - a comparison of any two words or word sums;
   - two small games: **which is closer?** and **odd one out**, with the real scores shown after
     each answer.
+- **Browser extension** for Chrome, Edge, Brave, Opera, Firefox and Safari: the calculator in a
+  toolbar popup, with the score and rank against today's word (still hidden), the nearest words,
+  word sums, and your tries kept per puzzle. Select a word on any site and right-click to calculate
+  it. Downloads are on the calculator page.
 - **Stats**: guesses needed per day, and how far the game's scores are from our model.
 - **Last run** line: whether last night's run cracked the word, is waiting for a new one, or failed.
 - Hebrew (default, right-to-left) or English, light or dark theme, works on any screen size,
@@ -72,6 +76,7 @@ version and fails if they changed.
 |---|---|
 | `semantle_solver.py` | The solver; `--record` saves the day's result for the website |
 | `build_site.py` | Builds the site: RSS, sitemap, status, and the calculator's word model (50,000 common words, about 6 MB) |
+| `extension/`, `build_extension.py` | The browser extension, and the script that packs it for each browser |
 | `hints.py` | Written meaning hints from Hebrew Wiktionary and Wikipedia |
 | `check_data.py` | Checks `answers.json` before it is saved |
 | `watch_game.py` | Notices changes in the game's page and scripts |

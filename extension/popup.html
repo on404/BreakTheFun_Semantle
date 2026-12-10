@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreakTheFun</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon-48.png" alt="" width="32" height="32">
+    <b class="name">Break<span>The</span>Fun</b>
+    <button type="button" class="pill" id="langBtn">EN</button>
+    <a class="pill" id="siteLink" href="https://on404.github.io/BreakTheFun_Semantle/calc.html" target="_blank" rel="noopener" data-i18n-title="B2" title="Open the full calculator on the site">↗</a>
+  </header>
+
+  <main>
+    <form id="form" autocomplete="off">
+      <input type="text" id="expr" lang="he" dir="rtl" spellcheck="false" data-i18n-ph="C2" data-i18n-aria="C2" placeholder="" aria-label="">
+      <button type="submit" data-i18n="C1">Calculate</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="msg" id="msg" role="status"></div>
+
+    <section class="vs" id="vs" hidden>
+      <div class="vsTop">
+        <span id="vsLabel"></span>
+        <select id="daySel" data-i18n-aria="C4" aria-label=""></select>
+      </div>
+      <div class="vsMid"><span class="score" id="vsScore">–</span><span class="rank" id="vsRank"></span></div>
+      <div class="bar"><i id="vsBar"></i></div>
+      <div class="vsFoot"><span class="note" id="dayNote"></span><button type="button" class="ghost" id="revealBtn" data-i18n="C5">Reveal the word</button></div>
+    </section>
+
+    <section>
+      <div class="secHead"><b data-i18n="C32">Nearest words</b>
+        <label class="opt"><input type="checkbox" id="incl"> <span data-i18n="K1">Show the words I typed in the results too</span></label></div>
+      <p class="note" id="resNote"></p>
+      <ol class="results" id="results"><li class="loading" data-i18n="B8">Loading the word model…</li></ol>
+    </section>
+
+    <section id="triesSec" hidden>
+      <div class="secHead"><b data-i18n="C33">Your tries against this day's word</b><button type="button" class="ghost small" id="clearBtn" data-i18n="B5">Clear</button></div>
+      <div id="tries"></div>
+    </section>
+  </main>
+
+  <footer>
+    <a id="fullLink" href="https://on404.github.io/BreakTheFun_Semantle/calc.html" target="_blank" rel="noopener" data-i18n="B2">Open the full calculator on the site</a>
+    <p data-i18n="B7">Tip: select a word on any page, right-click, and calculate it here.</p>
+  </footer>
+<script src="i18n.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
