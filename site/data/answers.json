@@ -64,7 +64,34 @@
     996
    ]
   ],
-  "model_error": 2.38
+  "model_error": 2.38,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%97%D7%A8%D7%99%D7%95%D7%AA"
+   },
+   {
+    "kind": "description",
+    "he": "ערך מוסרי שמשמעותו היא שהאדם בהיותו בוגר, חייב לשאת בתוצאות של מעשיו ופעולותיו שלו כלפי עצמו וכלפי חברתו וסביבתו",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%97%D7%A8%D7%99%D7%95%D7%AA"
+   },
+   {
+    "kind": "definition",
+    "he": "התייחסות ראויה של אדם לדבריו, למעשיו ולאמון הניתן בו.",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%97%D7%A8%D7%99%D7%95%D7%AA"
+   },
+   {
+    "kind": "definition",
+    "he": "מעורבות של אדם בגרימת מצב או באי-מניעתו, כשהיה עליו למנעו, ומשמעותה של מעורבות זו לגביו.",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%97%D7%A8%D7%99%D7%95%D7%AA"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא ערך מוסרי, שמשמעותו היא שהאדם בהיותו בוגר, נושא בתוצאות של מעשיו ופעולותיו שלו כלפי עצמו וכלפי חברתו וסביבתו, אם הוא בחר בהם מרצונו החופשי.",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%97%D7%A8%D7%99%D7%95%D7%AA"
+   }
+  ]
  },
  {
   "date": "2026-12-09",
@@ -90,7 +117,19 @@
    ]
   ],
   "model_error": null,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "description",
+    "he": "תהליך של בירור עובדות בדבר נסיבות התרחשותו של מעשה החשוד כעבירה פלילית",
+    "src": "https://he.wikipedia.org/wiki/%D7%97%D7%A7%D7%99%D7%A8%D7%94_%D7%A4%D7%9C%D7%99%D7%9C%D7%99%D7%AA"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ פלילית היא תהליך של בירור עובדות בדבר נסיבות התרחשותו של מעשה או מחדל החשוד כעבירה פלילית.",
+    "src": "https://he.wikipedia.org/wiki/%D7%97%D7%A7%D7%99%D7%A8%D7%94_%D7%A4%D7%9C%D7%99%D7%9C%D7%99%D7%AA"
+   }
+  ]
  },
  {
   "date": "2026-12-08",
@@ -146,7 +185,29 @@
    ]
   ],
   "model_error": 2.28,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%94%D7%A8%D7%A6%D7%90%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "נאום אינפורמטיבי; דיבור בפני קהל שומעים באופן מוסדר, במסגרת של זמן ובנושא מסוים.",
+    "src": "https://he.wiktionary.org/wiki/%D7%94%D7%A8%D7%A6%D7%90%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "דברי הטפה וביקורת.",
+    "src": "https://he.wiktionary.org/wiki/%D7%94%D7%A8%D7%A6%D7%90%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא הצגה מילולית שנועדה להעביר מידע, או ללמד, נושא מסוים; למשל, על ידי מרצה באוניברסיטה.",
+    "src": "https://he.wikipedia.org/wiki/%D7%94%D7%A8%D7%A6%D7%90%D7%94"
+   }
+  ]
  },
  {
   "date": "2026-12-06",
@@ -197,7 +258,14 @@
    ]
   ],
   "model_error": 2.46,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "wiki",
+    "he": "___ בחירות הוא מפגש מתוקשר בין מתמודדים המתחרים ביניהם במערכת בחירות, שבו הם נדרשים לענות על שאלות בעניינים שעל סדר היום של מערכת הבחירות.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A2%D7%99%D7%9E%D7%95%D7%AA_%D7%91%D7%97%D7%99%D7%A8%D7%95%D7%AA"
+   }
+  ]
  },
  {
   "date": "2026-12-03",
@@ -258,7 +326,34 @@
    ]
   ],
   "model_error": 2.56,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, זכר",
+    "src": "https://he.wiktionary.org/wiki/%D7%99%D7%94%D7%9C%D7%95%D7%9D"
+   },
+   {
+    "kind": "description",
+    "he": "מינרל עשוי פחמן",
+    "src": "https://he.wikipedia.org/wiki/%D7%99%D7%94%D7%9C%D7%95%D7%9D"
+   },
+   {
+    "kind": "definition",
+    "he": "המינרל הקשה ביותר בטבע. מורכב מפחמן בלבד. אחת מאבני החושן, אבנו של זבולון.",
+    "src": "https://he.wiktionary.org/wiki/%D7%99%D7%94%D7%9C%D7%95%D7%9D"
+   },
+   {
+    "kind": "definition",
+    "he": "מרובע שכל צלעותיו שוות, המורכב משני משולשים שווי־שוקיים חופפים המחוברים בבסיסם.",
+    "src": "https://he.wiktionary.org/wiki/%D7%99%D7%94%D7%9C%D7%95%D7%9D"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ הוא מינרל קשה העשוי מפחמן נקי.",
+    "src": "https://he.wikipedia.org/wiki/%D7%99%D7%94%D7%9C%D7%95%D7%9D"
+   }
+  ]
  },
  {
   "date": "2026-12-02",
@@ -329,7 +424,34 @@
    ]
   ],
   "model_error": 2.56,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, זכר",
+    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
+   },
+   {
+    "kind": "description",
+    "he": "צבע",
+    "src": "https://he.wikipedia.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
+   },
+   {
+    "kind": "definition",
+    "he": "שיח קוצני או מטפס ממשפחת הורדיים.",
+    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
+   },
+   {
+    "kind": "definition",
+    "he": "שם פרטי לנקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ הוא הכינוי לצבע המתקבל מערבוב של הצבעים אדום ולבן ולעיתים מתואר גם כגוון בהיר של אדום.",
+    "src": "https://he.wikipedia.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
+   }
+  ]
  },
  {
   "date": "2026-12-01",
@@ -395,7 +517,8 @@
    ]
   ],
   "model_error": 2.88,
-  "confirmed": true
+  "confirmed": true,
+  "clues": []
  },
  {
   "date": "2026-11-30",
@@ -446,7 +569,29 @@
    ]
   ],
   "model_error": 2.72,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, זכר זוגי",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%95%D7%A4%D7%A0%D7%99%D7%99%D7%9D"
+   },
+   {
+    "kind": "description",
+    "he": "כלי תחבורה דו-גלגלי",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%95%D7%A4%D7%A0%D7%99%D7%99%D7%9D"
+   },
+   {
+    "kind": "definition",
+    "he": "כלי תחבורה דו־אופני המונע על ידי רגלי הרוכב באמצעות דוושות וארכובה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%95%D7%A4%D7%A0%D7%99%D7%99%D7%9D"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ הם כלי תחבורה יבשתי בעל שני גלגלים (אופנים), המונע בכוח שריריו של אדם, ובדגמים מסוימים בכוחו של מנוע עזר.",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%95%D7%A4%D7%A0%D7%99%D7%99%D7%9D"
+   }
+  ]
  },
  {
   "date": "2026-11-29",
@@ -487,7 +632,29 @@
    ]
   ],
   "model_error": 1.37,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, זכר",
+    "src": "https://he.wiktionary.org/wiki/%D7%A4%D7%A1%D7%9C"
+   },
+   {
+    "kind": "description",
+    "he": "אמן או אמנית שיוצרים עבודות תלת-מימדיות",
+    "src": "https://he.wikipedia.org/wiki/%D7%A4%D7%A1%D7%9C_(%D7%9E%D7%A7%D7%A6%D7%95%D7%A2)"
+   },
+   {
+    "kind": "definition",
+    "he": "דמות תלת ממדית שנוצרה בידי אדם.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A4%D7%A1%D7%9C"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ הוא אמן היוצר ___, כלומר עוסק בפיסול, כמקצוע או כתחביב.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A4%D7%A1%D7%9C_(%D7%9E%D7%A7%D7%A6%D7%95%D7%A2)"
+   }
+  ]
  },
  {
   "date": "2026-11-26",
@@ -543,7 +710,24 @@
    ]
   ],
   "model_error": 2.11,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%A1%D7%97%D7%95%D7%A8%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "מוצרים וחפצים שימושיים המיועדים למכירה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A1%D7%97%D7%95%D7%A8%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ הוא מושג מתחום הכלכלה המתייחס לכל מוצר אשר יש לו ביקוש, אולם הוא מסופק בכל השווקים ללא הבדל באיכותו בין הספקים השונים.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A1%D7%97%D7%95%D7%A8%D7%94"
+   }
+  ]
  },
  {
   "date": "2026-11-25",
@@ -604,6 +788,28 @@
    ]
   ],
   "model_error": 2.98,
-  "confirmed": true
+  "confirmed": true,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, זכר",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%A2%D7%A0%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "מתן תשובה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%A2%D7%A0%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "דבר, מילה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%A2%D7%A0%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ קולי אינטראקטיבי היא טכנולוגיה המשמשת מערכות טלפוניות, ומאפשרת למשתמש לחייג למספרי טלפון בהם פועלת טכנולוגיה זו ולתקשר באמצעותה עם שרת מחשב באמצעות טונים הנוצרים מלחיצות מקשי טלפון ואף דיבור בקול אנושי.",
+    "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%A2%D7%A0%D7%94_%D7%A7%D7%95%D7%9C%D7%99"
+   }
+  ]
  }
 ]
