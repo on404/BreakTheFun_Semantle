@@ -83,8 +83,14 @@ jobs:
           path: |
             hebrew_w2v_words.txt
             hebrew_w2v_vectors.npy
-            hebrew_w2v_fp30000.npy
           key: hebrew-w2v-67855af-v1
+      # the solver's one-time setup for this model (each word's closest words, about a minute to build).
+      # Its own entry: a cache entry is saved once and never updated, and the model's was saved
+      # before this file existed. Saved after the first run that builds it; checks.yml reuses it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: hebrew_w2v_fp30000.npy
+          key: hebrew-w2v-fp30000-67855af-v1
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - each day's top-1000 list for the calculator, built once
         with:

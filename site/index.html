@@ -270,7 +270,9 @@
     box.hidden = false;
   }
 
-  Promise.all([loadJSON("data/answers.json", null), loadJSON("data/status.json", null)]).then(([data, st]) => {
+  // a puzzle's own page needs that day's written hints: the full archive. Elsewhere the light one
+  // (days.json: hints for the newest days only) is enough
+  Promise.all([loadJSON(document.body.dataset.puzzle ? "data/answers.json" : "data/days.json", null), loadJSON("data/status.json", null)]).then(([data, st]) => {
     if (!Array.isArray(data)) {      // the data did not load: say so instead of "not cracked yet"
       $("today").classList.remove("hidden"); $("meta").replaceChildren(); $("body").replaceChildren(el("div", "pending tag", t("E1")));
       $("archive").replaceChildren(el("div", "empty", t("E1"))); renderStatus(st); return;

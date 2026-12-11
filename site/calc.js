@@ -84,7 +84,7 @@
   // the day list and today's top-1000 list are small, so they download alongside the 5 MB model; until
   // the model is in, a single word from that list (or one the game itself scored) already gets its
   // score and rank, exactly the numbers the full calculation gives for it
-  const answersP = window.BTF.loadJSON("data/answers.json", []);
+  const answersP = window.BTF.loadJSON("data/days.json", []);   // the archive without old written hints
   const topLists = new Map();      // puzzle -> its top-1000 list (a promise, fetched once)
   const topList = (p) => { if (!topLists.has(p)) topLists.set(p, window.BTF.loadJSON(`model/top/${p}.json`, [])); return topLists.get(p); };
   const topMap = (list) => { const m = new Map(); list.slice(0, 999).forEach(([w, sc], k) => m.set(w, [999 - k, sc])); return m; };

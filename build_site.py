@@ -327,6 +327,17 @@ def add_csp(out_dir: str) -> None:
         open(path, "w", encoding="utf-8").write(page)
 
 
+HINT_DAYS = 2   # the light archive keeps written hints for the newest days only
+
+
+def light_archive(records: list) -> list:
+    """The archive without the written hints of older days. The home page shows hints only for
+    today (the newest two days cover the hours when Israel's date and the game's differ), the
+    calculator and the extension never show them, and each puzzle page reads the full file."""
+    newest = {e.get("date") for e in sorted(records, key=lambda e: e.get("date", ""), reverse=True)[:HINT_DAYS]}
+    return [e if e.get("date") in newest else {k: v for k, v in e.items() if k != "clues"} for e in records]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("src", nargs="?", default="site")
@@ -400,6 +411,8 @@ def main() -> None:
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
     pages = prerender(args.out, records, status or {}, now)
+    with open(os.path.join(args.out, "data", "days.json"), "w", encoding="utf-8") as f:
+        json.dump(light_archive(records), f, ensure_ascii=False, separators=(",", ":"))
     newest_day = max((d for _, d in pages), default=now.date().isoformat())
     urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
             (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]

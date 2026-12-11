@@ -227,7 +227,7 @@
   const IL = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const NOW = new Set([new Date().toISOString().slice(0, 10), IL]);
   const savedAnswers = store.get("answers");
-  const freshAnswers = fromSite("data/answers.json", "answers");
+  const freshAnswers = fromSite("data/days.json", "answers");   // the archive without old written hints
   const hasToday = (d) => Array.isArray(d) && d.some((e) => e && NOW.has(e.date) && e.word);
   function showDays(data, fresh) {
     DAYS = (Array.isArray(data) ? data : []).filter((e) => e && e.word && e.puzzle != null && e.date).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 60);

@@ -42,13 +42,21 @@ jobs:
           path: |
             hebrew_w2v_words.txt
             hebrew_w2v_vectors.npy
-            hebrew_w2v_fp30000.npy
           key: hebrew-w2v-67855af-v1
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - the solver's setup, saved by daily.yml
+        with:
+          path: hebrew_w2v_fp30000.npy
+          key: hebrew-w2v-fp30000-67855af-v1
 
       - name: Check the archive
         run: python check_data.py site/data/answers.json
 
-      # Chromium for Playwright (pinned in requirements-dev.txt) and axe-core for the accessibility checks
+      # Chromium for Playwright (pinned in requirements-dev.txt) and axe-core for the accessibility checks;
+      # the browser download is cached per Playwright version (only its system libraries install each time)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
       - name: Install the browser checks
         run: |
           python -m playwright install --with-deps chromium
