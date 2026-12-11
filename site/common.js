@@ -28,7 +28,7 @@
 
   // The game picks a new word at 00:00 UTC (02:00 Israel in winter, 03:00 in summer), so the solver's
   // useful runs are the ones after that. Until the next of them (the schedule in daily.yml, UTC):
-  const RUNS_UTC = [[0, 1], [0, 37], [2, 13]];
+  const RUNS_UTC = [0, 1, 2].flatMap((h) => [1, 11, 21, 31, 41, 51].map((m) => [h, m])).concat([[5, 13]]);
   function msToNextRun(now = Date.now()) {
     const day = 86400000, start = now - (now % day);
     const next = RUNS_UTC.map(([h, m]) => start + (h * 60 + m) * 60000).map((t) => (t > now ? t : t + day));

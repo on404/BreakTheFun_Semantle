@@ -8,9 +8,9 @@ on:
     # The game's own code switches words at 00:00 UTC (02:00 Israel in winter, 03:00 in summer), so at
     # 00:01 Israel time it still shows yesterday's puzzle and the two runs above find nothing new.
     # These are the runs that crack the new word:
-    - cron: "1 0 * * *"    # 00:01 UTC
-    - cron: "37 0 * * *"   # backup (GitHub sometimes delays or skips scheduled runs)
-    - cron: "13 2 * * *"   # backup
+    # GitHub sometimes delays or skips scheduled runs, so check every 10 minutes for three hours:
+    - cron: "1,11,21,31,41,51 0-2 * * *"   # 00:01-02:51 UTC (02:01-04:51 Israel in winter)
+    - cron: "13 5 * * *"                   # last backup, 05:13 UTC
     # Every run checks the puzzle number first and exits straight away if it's already solved.
   workflow_dispatch: {}    # "Run workflow" button in the Actions tab
   repository_dispatch:     # an outside scheduler can start a run too, in case GitHub's schedule slips
