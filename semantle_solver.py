@@ -134,7 +134,11 @@ class Solver:
     # The game draws the secret from the first 10,001 words of its model (randint(0, 10000) in the
     # server code) and never repeats one: words outside that pool, or past answers, start far behind.
     # A penalty rather than a ban, so clear evidence can still win (simulated: 6.68 -> 6.17 guesses).
-    pool_size, pool_bonus, pool_outside = 10001, 0.0, -12.0
+    # The game usually draws its secret from the first 10,001 words of its list, but not always
+    # (its setup script can draw from the whole list, and the admin can type any word: #1757 was word
+    # 21,178). So words outside are less likely, not ruled out. Replayed on 17 days: -12 took 19
+    # guesses on #1757, -4 takes 8, at +0.06 guesses on an average day.
+    pool_size, pool_bonus, pool_outside = 10001, 0.0, -4.0
     n_seeds = 0        # fixed opening guesses (0: openers are chosen like any probe)
     K_open = 3000      # likely secrets considered for the first few guesses
     fp_shape_sigma = 1.2   # home-page hints: how closely their pattern must match (points)
