@@ -1,5 +1,57 @@
 [
  {
+  "date": "2026-12-14",
+  "puzzle": 1758,
+  "word": "מסעדה",
+  "guesses": 3,
+  "solved_at": "2026-12-14T00:03:33Z",
+  "hints": {
+   "closest1": 86.98,
+   "closest10": 73.17,
+   "closest1000": 50.7
+  },
+  "path": [
+   [
+    "יפנים",
+    15.74,
+    -1
+   ],
+   [
+    "מצלמת",
+    38.69,
+    -1
+   ],
+   [
+    "מסעדה",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": null,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%A1%D7%A2%D7%93%D7%94"
+   },
+   {
+    "kind": "description",
+    "he": "מקום שבו מכינים ומגישים אוכל",
+    "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%A1%D7%A2%D7%93%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "בית עסק המגיש מזון שהותקן במקום לצריכת הפוקדים אותו.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%A1%D7%A2%D7%93%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא בית עסק לממכר מזון מוכן ומשקאות לצריכת הפוקדים אותו.",
+    "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%A1%D7%A2%D7%93%D7%94"
+   }
+  ]
+ },
+ {
   "date": "2026-12-13",
   "puzzle": 1757,
   "word": "נטישה",
@@ -109,7 +161,8 @@
   ],
   "model_error": 2.31,
   "clues": [],
-  "clue_tries": 1
+  "clue_tries": 2,
+  "confirmed": true
  },
  {
   "date": "2026-12-12",
