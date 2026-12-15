@@ -1,5 +1,52 @@
 [
  {
+  "date": "2026-12-15",
+  "puzzle": 1759,
+  "word": "אוסף",
+  "guesses": 2,
+  "solved_at": "2026-12-15T00:03:49Z",
+  "hints": {
+   "closest1": 82.99,
+   "closest10": 65.75,
+   "closest1000": 48.87
+  },
+  "path": [
+   [
+    "עזב",
+    18.85,
+    -1
+   ],
+   [
+    "אוסף",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": null,
+  "clues": [
+   {
+    "kind": "description",
+    "he": "תחביב",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%A1%D7%A4%D7%A0%D7%95%D7%AA"
+   },
+   {
+    "kind": "definition",
+    "he": "הביא פריטים מספר למקום אחד.",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%95%D7%A1%D7%A3"
+   },
+   {
+    "kind": "definition",
+    "he": "יצר ___ פריטים.",
+    "src": "https://he.wiktionary.org/wiki/%D7%90%D7%95%D7%A1%D7%A3"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא סוג של תחביב או עיסוק פנאי בו האספן עוסק באגירת פריטים שונים, בדרך כלל תוך התמקדות בתחום ואף בתת-תחום מסוים.",
+    "src": "https://he.wikipedia.org/wiki/%D7%90%D7%A1%D7%A4%D7%A0%D7%95%D7%AA"
+   }
+  ]
+ },
+ {
   "date": "2026-12-14",
   "puzzle": 1758,
   "word": "מסעדה",
@@ -49,7 +96,8 @@
     "he": "___ היא בית עסק לממכר מזון מוכן ומשקאות לצריכת הפוקדים אותו.",
     "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%A1%D7%A2%D7%93%D7%94"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-13",
@@ -161,7 +209,7 @@
   ],
   "model_error": 2.31,
   "clues": [],
-  "clue_tries": 2,
+  "clue_tries": 3,
   "confirmed": true
  },
  {
