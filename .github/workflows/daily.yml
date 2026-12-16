@@ -2,13 +2,9 @@ name: Crack today's word
 
 on:
   schedule:
-    # GitHub schedules run in UTC only, so 00:01 Israel time needs two entries:
-    - cron: "1 21 * * *"   # 00:01 Israel summer time (UTC+3)
-    - cron: "1 22 * * *"   # 00:01 Israel winter time (UTC+2)
-    # The game's own code switches words at 00:00 UTC (02:00 Israel in winter, 03:00 in summer), so at
-    # 00:01 Israel time it still shows yesterday's puzzle and the two runs above find nothing new.
-    # These are the runs that crack the new word:
-    # GitHub sometimes delays or skips scheduled runs, so check every 10 minutes for three hours:
+    # The game switches words at 00:00 UTC (02:00 Israel in winter, 03:00 in summer). The main trigger
+    # is an outside timer (cron-job.org) at 00:03 UTC; these are the fallback, since GitHub sometimes
+    # delays or skips scheduled runs: every 10 minutes for three hours, then once more.
     - cron: "1,11,21,31,41,51 0-2 * * *"   # 00:01-02:51 UTC (02:01-04:51 Israel in winter)
     - cron: "13 5 * * *"                   # last backup, 05:13 UTC
     # Every run checks the puzzle number first and exits straight away if it's already solved.

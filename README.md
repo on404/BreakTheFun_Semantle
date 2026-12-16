@@ -38,7 +38,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 
 ## Automation & Schedule
 
-- **Nightly solver (`.github/workflows/daily.yml`):** Runs at `00:01` Israel time, again at `00:01` UTC (when the game switches words), and twice more as a backup. It solves the puzzle, generates written hints, validates `site/data/answers.json`, and deploys to GitHub Pages.
+- **Nightly solver (`.github/workflows/daily.yml`):** Started at `00:03` UTC, just after the game switches words, by an outside timer (cron-job.org); GitHub's own schedule checks every 10 minutes until `02:51` UTC as a fallback. It solves the puzzle, generates written hints, validates `site/data/answers.json`, and deploys to GitHub Pages.
 - **Defensive behavior:** Each run identifies itself, respects server backoff delays when the game is busy, and aborts immediately if the game's responses stop matching expected formats—ensuring upstream changes fail loudly rather than publishing a wrong answer.
 - **Change detection (`.github/workflows/watch.yml`):** Runs weekly to diff the game's HTML and scripts against the last known snapshot and alerts if anything changed.
 

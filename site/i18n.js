@@ -3,12 +3,12 @@
 // {name} is filled in by the page.
 window.I18N = {
   he: {
-    H1: "מחשבון", H2: "סטטיסטיקה", H3: "RSS",
+    H1: "מחשבון", H2: "סטטיסטיקה",
     H4: "עדכוני RSS: קבלו כל מילה חדשה ישירות לקורא העדכונים שלכם",
     H5: "החלפת ערכת נושא (בהיר/כהה)", H6: "בהיר/כהה", H7: "טוען…", H8: "חידה",
     H9: "נפתר ב־{time} UTC", H10: "חשיפת המילה", H11: "הסתרה מחדש", H12: "שיתוף",
     H13: "קבלת רמז ({n} שלבים, מהעדין לחושפני)", H14: "רמז נוסף ({shown}/{n})",
-    H15: "מילה בדירוג {rank}/1000", H16: "ציון {score}", H17: "מספר אותיות", H18: "אות ראשונה",
+    H17: "מספר אותיות", H18: "אות ראשונה",
     H19: "ניחושים", H20: "המילה הקרובה ביותר", H21: "ה־1,000 הכי קרובה", H22: "איך הגענו לזה",
     H23: "ארכיון", H24: "תאריך", H25: "חידה", H26: "ניחושים", H27: "מילה (לחצו להצגה)",
     H28: "לחצו להצגה", H29: "✓ אומת", H30: "מהמשחק", H31: "המשחק אומר: {word}", H32: "לא פוצח",
@@ -157,11 +157,11 @@ window.I18N = {
     LANG: "English", LANGT: "Switch to English",
   },
   en: {
-    H1: "Calculator", H2: "Stats", H3: "RSS", H4: "RSS feed: get every new word straight in your feed reader",
+    H1: "Calculator", H2: "Stats", H4: "RSS feed: get every new word straight in your feed reader",
     H5: "Switch light/dark theme", H6: "Light/dark", H7: "Loading…", H8: "Puzzle",
     H9: "solved {time} UTC", H10: "Reveal the word", H11: "Hide again", H12: "Share",
     H13: "Get a hint ({n} steps, gentlest to most revealing)", H14: "Another hint ({shown}/{n})",
-    H15: "Word ranked {rank}/1000", H16: "Score {score}", H17: "Letter count", H18: "First letter",
+    H17: "Letter count", H18: "First letter",
     H19: "Guesses", H20: "Closest word", H21: "1,000th closest", H22: "How we got there",
     H23: "Archive", H24: "Date", H25: "Puzzle", H26: "Guesses", H27: "Word (click to show)",
     H28: "Click to show", H29: "✓ confirmed", H30: "From the game", H31: "The game says: {word}", H32: "Not cracked",
