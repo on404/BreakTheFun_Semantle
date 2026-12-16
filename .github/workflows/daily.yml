@@ -117,8 +117,8 @@ jobs:
         run: |
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           g() { git -c http.extraheader="$AUTH" "$@"; }   # the token is passed per command, never saved in .git/config
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "on404"
+          git config user.email "npoppop42@gmail.com"
           git add site/data/answers.json
           if git diff --cached --quiet; then
             echo "No change."
