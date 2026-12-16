@@ -136,9 +136,10 @@ class Solver:
     # A penalty rather than a ban, so clear evidence can still win (simulated: 6.68 -> 6.17 guesses).
     # The game usually draws its secret from the first 10,001 words of its list, but not always
     # (its setup script can draw from the whole list, and the admin can type any word: #1757 was word
-    # 21,178). So words outside are less likely, not ruled out. Replayed on 17 days: -12 took 19
-    # guesses on #1757, -4 takes 8, at +0.06 guesses on an average day.
-    pool_size, pool_bonus, pool_outside = 10001, 0.0, -4.0
+    # 21,178, #1760 word 11,947). So the penalty grows in steps: light just past the pool, heavier for
+    # rare words. Replayed on 20 days x 3: a flat -4 took 8 on #1757 and 9 on #1760 (5.17 avg);
+    # -1.5 up to word 25,000 and -6 after takes 5-6 on both (4.97 avg, +0.13 on usual days).
+    pool_size, pool_bonus, pool_near_size, pool_near, pool_outside = 10001, 0.0, 25000, -1.5, -6.0
     n_seeds = 0        # fixed opening guesses (0: openers are chosen like any probe)
     K_open = 3000      # likely secrets considered for the first few guesses
     fp_shape_sigma = 1.2   # home-page hints: how closely their pattern must match (points)
@@ -169,6 +170,7 @@ class Solver:
         if pool_size is not None:
             self.pool_size = pool_size
         self.pool = np.full(n, self.pool_outside, np.float32)
+        self.pool[:self.pool_near_size] = self.pool_near
         self.pool[:self.pool_size] = self.pool_bonus
         for w in past_answers:                    # the game never reuses a secret
             if w in self.idx:
