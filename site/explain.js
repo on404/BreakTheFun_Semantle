@@ -1,6 +1,6 @@
 // Step-by-step explanation of how a Semantle score is calculated from two word vectors.
 // window.Explain.render(container, {parts, target, gameScore, rank})
-//   parts:  [{sign: +1|-1, word, v: Float32Array}]  what the user typed (one word, or a word sum)
+//   parts:  [{sign: 1, word, v: Float32Array}]       the one word explained
 //   target: {label, v}                               the word it is compared with
 //   gameScore: number|null  the game's own score for this word, when known
 //   rank: {rank, floor, closest} | null              game-style rank info against the target
@@ -62,8 +62,7 @@
     const cos = dot / (na * nb);
     const score = 100 * cos;
     const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
-    const isSum = o.parts.length > 1 || o.parts[0].sign < 0;
-    const guessName = isSum ? t("X3") : o.parts[0].word;
+    const guessName = o.parts[0].word;
     const scale = Math.max(...a.map(Math.abs), ...b.map(Math.abs), 1e-9);
 
     // readout for hovering a dimension (shared by all strips)
@@ -86,23 +85,15 @@
       box.append(from);
     }
     const intro = el("p", "xs-lead");
-    intro.append(...tn("X1", { word: he(isSum ? o.parts.map((q, k) => (k ? (q.sign > 0 ? " + " : " − ") : q.sign > 0 ? "" : "− ") + q.word).join("") : o.parts[0].word),
+    intro.append(...tn("X1", { word: he(o.parts[0].word),
                                target: he(o.target.label) }));
     box.append(intro);
 
     // 1. what a vector is: the words typed, and the day's word
     box.append(step(n++, t("X4"),
       p(t("X5")),
-      ...o.parts.map((t) => strip(t.word, t.v, scale, { sign: isSum ? t.sign : 0, he: true })),
+      strip(guessName, a, scale, { he: true }),
       strip(o.target.label, b, scale, { he: o.target.he })));
-
-    // 2. word sums
-    if (isSum) {
-      box.append(step(n++, t("X6"),
-        p(t("X7")),
-        ...o.parts.map((t) => strip(t.word, t.v, scale, { sign: t.sign, he: true })),
-        strip(t("X8"), a, scale, { note: t("X9", { n: f(na, 3) }) })));
-    }
 
     // 2. multiply
     const pscale = Math.max(...prod.map(Math.abs), 1e-9);
@@ -111,7 +102,7 @@
     const bots = order.slice(-2).reverse().map(([x, i]) => `#${i + 1} (${f(x, 4)})`).join(", ");
     box.append(step(n++, t("X10"),
       p(t("X11")),
-      strip(guessName, a, scale, { he: !isSum }),
+      strip(guessName, a, scale, { he: true }),
       strip(o.target.label, b, scale, { he: o.target.he }),
       strip(t("X12"), prod, pscale),
       readout,
@@ -137,8 +128,7 @@
     // 4. cosine
     box.append(step(n++, t("X23"),
       p(t("X24")),
-      p(eq(t("X25"), `${f(dot)} ÷ (${f(na, 3)} × ${f(nb, 3)}) = ${f(cos)}`)),
-      isSum ? p(el("span", "xs-dim", t("X26"))) : ""));
+      p(eq(t("X25"), `${f(dot)} ÷ (${f(na, 3)} × ${f(nb, 3)}) = ${f(cos)}`))));
 
     // 5. score
     const sc5 = p(eq(t("X29"), `${f(cos)} × 100 = `, el("b", "xs-score", score.toFixed(2))));
@@ -165,7 +155,7 @@
       g.append(svg("text", { x: (ox + ax) / 2, y: oy + 22, "text-anchor": "middle", class: "xs-t" }, "cos θ = " + f(cos, 2)));
     }
     const lb = svg("text", { x: bx + 4, y: by + 5, "text-anchor": "start", class: "xs-t xs-tl" }, o.target.label);
-    const la = svg("text", { x: ax, y: ay - 8, "text-anchor": "middle", class: "xs-t xs-tl" }, isSum ? t("X3") : o.parts[0].word);
+    const la = svg("text", { x: ax, y: ay - 8, "text-anchor": "middle", class: "xs-t xs-tl" }, guessName);
     g.append(lb, la);
     g.append(svg("circle", { cx: ox, cy: oy, r: 3, class: "xs-o" }));
     const ang = el("b", null, "θ = " + angle.toFixed(1) + "°"); ang.dir = "ltr";

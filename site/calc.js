@@ -3,6 +3,7 @@
   "use strict";
   const { $, el, t, applyI18n } = window.BTF;
   applyI18n();
+  const FIRST_WORD = "מלך";   // the page opens on one word; the sums below are one click away
   const EXAMPLES = ["מלך - גבר + אישה", "שווארמה - פיתה + לאפה", "חתול - מיאו + נביחה", "חיפה - ים + מדבר", "סטודנט - כסף + מבחנים",
                     "חורף - גשם + שמש", "קפה - שינה + בוקר", "חופשה - עבודה + טיסה", "מחשב - מקלדת"];
   let W = null, D = 0, N = 0, Q = null, SC = null, IDX = null;  // the model
@@ -562,25 +563,22 @@
   EXAMPLES.forEach((x) => { const b = el("button", "chip", x); b.type = "button"; b.lang = "he"; b.onclick = () => { $("expr").value = x; go(); }; $("chips").append(b); });
   $("cmpForm").onsubmit = (e) => {
     e.preventDefault(); if (!W) return;
+    // one word in each box
     const out = $("cmpOut"), ta = parse($("w1").value), tb = parse($("w2").value);
-    if (!ta.length || !tb.length) { out.textContent = t("C43"); return; }
-    const miss = ta.concat(tb).map(([, w]) => w).filter((w) => !IDX.has(w));
+    const one = (x) => x.length === 1 && x[0][0] > 0;
+    if (!one(ta) || !one(tb)) { out.textContent = t("C43"); $("cmpExplain").replaceChildren(); return; }
+    const a = ta[0][1], b = tb[0][1];
+    const miss = [a, b].filter((w) => !IDX.has(w));
     if (miss.length) { out.textContent = t("C18", { words: miss.join(", ") }); $("cmpExplain").replaceChildren(); return; }
-    const pretty = (t) => t.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s > 0 ? "" : "− ") + w).join("");
-    const sumOf = (t) => { const v = new Float32Array(D); t.forEach(([s, w]) => { const x = vec(IDX.get(w)); for (let k = 0; k < D; k++) v[k] += s * x[k]; }); return v; };
-    const va = sumOf(ta), vb = sumOf(tb);
+    const va = vec(IDX.get(a)), vb = vec(IDX.get(b));
     let dot = 0; for (let k = 0; k < D; k++) dot += va[k] * vb[k];
     const s = 100 * dot / (Math.hypot(...va) * Math.hypot(...vb));
-    const single = ta.length === 1 && tb.length === 1 && ta[0][0] > 0 && tb[0][0] > 0;
-    const parts = [];
-    if (single) {     // for two single words, also where the second ranks among the first one's neighbours
-      const { sc } = nearest(norm(va), 1, new Set());
-      let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(ta[0][1]) && sc[i] > sc[IDX.get(tb[0][1])]) rank++;
-      parts.push(...window.BTF.tn("C44", { score: el("b", null, s.toFixed(2)), word2: tb[0][1], n: rank + 1, word1: ta[0][1] }), rank < 1000 ? t("C45") : "");
-    } else parts.push(...window.BTF.tn("C35"), " ", el("b", null, isFinite(s) ? s.toFixed(2) : "–"));
-    out.replaceChildren(...parts);
-    window.Explain.render($("cmpExplain"), { parts: ta.map(([sg, w]) => ({ sign: sg, word: w, v: vec(IDX.get(w)) })),
-      target: { label: pretty(tb), he: true, v: vb }, gameScore: null, rank: null });
+    // where the second word ranks among the first one's neighbours
+    const { sc } = nearest(norm(va), 1, new Set());
+    let rank = 0; for (let i = 0; i < N; i++) if (i !== IDX.get(a) && sc[i] > sc[IDX.get(b)]) rank++;
+    out.replaceChildren(...window.BTF.tn("C44", { score: el("b", null, s.toFixed(2)), word2: b, n: rank + 1, word1: a }), rank < 1000 ? t("C45") : "");
+    window.Explain.render($("cmpExplain"), { parts: [{ sign: 1, word: a, v: va }],
+      target: { label: b, he: true, v: vb }, gameScore: null, rank: null });
   };
 
   $("revealBtn").onclick = () => {
@@ -607,7 +605,7 @@
   });
 
   loadModel().then(setupDays).then(() => {
-    const start = earlyText || fromHash() || EXAMPLES[0];   // what was asked while the model loaded, if anything
+    const start = earlyText || fromHash() || FIRST_WORD;   // what was asked while the model loaded, if anything
     $("expr").value = start; setAxes(AX_PRESETS[0]); go(); kick(); startGames();
     $("results").removeAttribute("aria-busy"); $("loadNote").textContent = ""; $("loadBar").remove();
     if ($("explain").classList.contains("pending")) { $("explain").hidden = $("explainH").hidden = true; }   // no day to explain against
