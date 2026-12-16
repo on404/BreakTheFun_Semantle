@@ -4,8 +4,9 @@
   const { $, el, t, applyI18n } = window.BTF;
   applyI18n();
   const FIRST_WORD = "מלך";   // the page opens on one word; the sums below are one click away
-  const EXAMPLES = ["מלך - גבר + אישה", "שווארמה - פיתה + לאפה", "חתול - מיאו + נביחה", "חיפה - ים + מדבר", "סטודנט - כסף + מבחנים",
-                    "חורף - גשם + שמש", "קפה - שינה + בוקר", "חופשה - עבודה + טיסה", "מחשב - מקלדת"];
+  // single words first; three word sums show what adding and subtracting does
+  const EXAMPLES = ["כלב", "חורף", "אהבה", "שוקולד", "גיטרה", "כדורגל", "רופא",
+                    "מלך - גבר + אישה", "קפה - שינה + בוקר", "חופשה - עבודה + טיסה"];
   let W = null, D = 0, N = 0, Q = null, SC = null, IDX = null;  // the model
   let DAY = null;           // {puzzle, date, word, i, top: Map(word -> [rank, score]), floor}
   let revealed = false;

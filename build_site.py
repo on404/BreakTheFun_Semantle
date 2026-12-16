@@ -21,6 +21,11 @@ SITE_URL = "https://on404.github.io/BreakTheFun_Semantle/"
 CALC_WORDS = 50000  # words in the calculator's in-browser model (the most common ones)
 
 
+# Words from earlier example buttons that aren't among the most common words: kept so the calculator
+# still knows them, and so the model file (cached by every visitor) doesn't change for nothing.
+KEEP_CALC_WORDS = {"לאפה", "נביחה"}
+
+
 def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top_cache: str = "") -> bool:
     """A small copy of the word model for the calculator page: the n most common words,
     vectors compressed to 8 bits each (one scale per word). Files:
@@ -48,6 +53,7 @@ def build_calc_model(out_dir: str, answers: list, n_words: int = CALC_WORDS, top
                    for n in ("calc.html", "calc.js") if os.path.exists(os.path.join(out_dir, n)))
     example_words = set(re.findall(r"[א-ת]{2,}", " ".join(re.findall(r"EXAMPLES = \[(.*?)\];", page, re.S)
                                                          + re.findall(r'placeholder="([^"]*)"', page))))
+    example_words |= KEEP_CALC_WORDS
     keep += sorted({idx[w] for w in example_words if w in idx} - set(keep))
     V = vecs[keep]
     scale = np.abs(V).max(axis=1) / 127.0
