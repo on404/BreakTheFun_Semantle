@@ -210,11 +210,17 @@
       if (!list.some((x) => x.text === pretty)) list.push({ text: pretty, score, rank });
       tries.set(key, list); showTries();
       pts.push({ v: vec(DAY.i), label: revealed ? DAY.word : "?", kind: "target", rank: -1 });
-      window.Explain.render($("explain"), {
-        parts: terms.map(([s, w]) => ({ sign: s, word: w, v: vec(IDX.get(w)) })),
-        target: { label: revealed ? DAY.word : t("X2"), he: true, v: vec(DAY.i) },
-        gameScore: fromGame ? fromGame[0] : null,
-        rank: { rank, floor: DAY.floor, closest: DAY.closest } });
+      // a word sum is explained through one word: the top result, scored like a single typed word
+      let ex = { parts: terms.map(([s, w]) => ({ sign: s, word: w, v: vec(IDX.get(w)) })),
+                 gameScore: fromGame ? fromGame[0] : null, rank: { rank, floor: DAY.floor, closest: DAY.closest } };
+      if (!single) {
+        const wi = top[0][0], word = W[wi];
+        const g = word !== DAY.word && DAY.game.has(word) ? DAY.game.get(word) : null;
+        const sc = word === DAY.word ? 100 : g ? g[0] : DAY.top.has(word) ? DAY.top.get(word)[1] : cosToDay(norm(vec(wi)));
+        ex = { parts: [{ sign: 1, word, v: vec(wi) }], gameScore: g ? g[0] : null,
+               rank: { rank: g ? g[1] : rankOf(sc, word), floor: DAY.floor, closest: DAY.closest }, from: { sum: pretty, word } };
+      }
+      window.Explain.render($("explain"), { ...ex, target: { label: revealed ? DAY.word : t("X2"), he: true, v: vec(DAY.i) } });
       $("explain").hidden = $("explainH").hidden = false;
       $("explain").classList.remove("pending"); $("explain").removeAttribute("aria-busy");
     }

@@ -4,6 +4,7 @@
 //   target: {label, v}                               the word it is compared with
 //   gameScore: number|null  the game's own score for this word, when known
 //   rank: {rank, floor, closest} | null              game-style rank info against the target
+//   from: {sum, word} | null   when a sum was typed and one word of its result is explained instead
 (function () {
   "use strict";
   const { el, t, tn } = window.BTF;
@@ -79,6 +80,11 @@
     box.onpointerleave = () => show(null);
 
     let n = 1;
+    if (o.from) {   // a word sum was typed: say which single word the explanation follows
+      const from = el("p", "xs-lead");
+      from.append(...tn("X43", { sum: he(o.from.sum), word: he(o.from.word) }));
+      box.append(from);
+    }
     const intro = el("p", "xs-lead");
     intro.append(...tn("X1", { word: he(isSum ? o.parts.map((q, k) => (k ? (q.sign > 0 ? " + " : " − ") : q.sign > 0 ? "" : "− ") + q.word).join("") : o.parts[0].word),
                                target: he(o.target.label) }));
