@@ -1,5 +1,52 @@
 [
  {
+  "date": "2026-12-17",
+  "puzzle": 1761,
+  "word": "מדיני",
+  "guesses": 4,
+  "solved_at": "2026-12-17T00:03:43Z",
+  "hints": {
+   "closest1": 79.49,
+   "closest10": 66.06,
+   "closest1000": 53.49
+  },
+  "path": [
+   [
+    "יישום",
+    43.97,
+    -1
+   ],
+   [
+    "אוטונומיה",
+    48.3,
+    -1
+   ],
+   [
+    "רשויות",
+    43.83,
+    -1
+   ],
+   [
+    "מדיני",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": 1.57,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם-תואר, זכר",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%93%D7%99%D7%A0%D7%99"
+   },
+   {
+    "kind": "definition",
+    "he": "קשור או שייך להנהגת ___, לפוליטיקה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%93%D7%99%D7%A0%D7%99"
+   }
+  ]
+ },
+ {
   "date": "2026-12-16",
   "puzzle": 1760,
   "word": "זוטר",
@@ -74,7 +121,8 @@
     "he": "קטן.",
     "src": "https://he.wiktionary.org/wiki/%D7%96%D7%95%D7%98%D7%A8"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-15",
