@@ -1,5 +1,82 @@
 [
  {
+  "date": "2026-12-22",
+  "puzzle": 1766,
+  "word": "שלווה",
+  "guesses": 7,
+  "solved_at": "2026-12-22T00:03:45Z",
+  "hints": {
+   "closest1": 74.4,
+   "closest10": 63.09,
+   "closest1000": 51.21
+  },
+  "path": [
+   [
+    "צמצום",
+    23.55,
+    -1
+   ],
+   [
+    "שולט",
+    37.65,
+    -1
+   ],
+   [
+    "פונה",
+    32.09,
+    -1
+   ],
+   [
+    "הוחלף",
+    18.2,
+    -1
+   ],
+   [
+    "שובר",
+    28.52,
+    -1
+   ],
+   [
+    "מודרני",
+    24.94,
+    -1
+   ],
+   [
+    "שלווה",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": 0.96,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
+   },
+   {
+    "kind": "description",
+    "he": "מצב נפשי",
+    "src": "https://he.wikipedia.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "הרגשה של נוחות ושל רוגע.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "שם פרטי לזכר.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא מצב נפשי של רוגע שקט, ללא התרגשות או הפרעות.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
+   }
+  ]
+ },
+ {
   "date": "2026-12-21",
   "puzzle": 1765,
   "word": "אבטיח",
@@ -84,7 +161,8 @@
     "he": "___ הוא שמו של מין של שיח שרוע חד-שנתי ממשפחת הדלועיים ובייחוד שמו של הפרי שלו, המשמש למאכל בני אדם ובעלי חיים.",
     "src": "https://he.wikipedia.org/wiki/%D7%90%D7%91%D7%98%D7%99%D7%97"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-20",
@@ -116,7 +194,7 @@
   ],
   "model_error": null,
   "clues": [],
-  "clue_tries": 2,
+  "clue_tries": 3,
   "confirmed": true
  },
  {
