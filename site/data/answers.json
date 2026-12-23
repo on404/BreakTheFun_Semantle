@@ -1,5 +1,52 @@
 [
  {
+  "date": "2026-12-23",
+  "puzzle": 1767,
+  "word": "נסיגה",
+  "guesses": 4,
+  "solved_at": "2026-12-23T00:03:51Z",
+  "hints": {
+   "closest1": 83.25,
+   "closest10": 72.12,
+   "closest1000": 56.6
+  },
+  "path": [
+   [
+    "מאפשרים",
+    9.71,
+    -1
+   ],
+   [
+    "הפסיד",
+    17.15,
+    -1
+   ],
+   [
+    "פצצה",
+    38.64,
+    -1
+   ],
+   [
+    "נסיגה",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": 1.17,
+  "clues": [
+   {
+    "kind": "description",
+    "he": "פסיעה לתוך מישור הקיר היוצרת מראה מדורג",
+    "src": "https://he.wikipedia.org/wiki/%D7%A0%D7%A1%D7%99%D7%92%D7%94_(%D7%90%D7%93%D7%A8%D7%99%D7%9B%D7%9C%D7%95%D7%AA)"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא פסיעה לתוך מישור הקיר היוצרת מראה מדורג.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A0%D7%A1%D7%99%D7%92%D7%94_(%D7%90%D7%93%D7%A8%D7%99%D7%9B%D7%9C%D7%95%D7%AA)"
+   }
+  ]
+ },
+ {
   "date": "2026-12-22",
   "puzzle": 1766,
   "word": "שלווה",
@@ -74,7 +121,8 @@
     "he": "___ היא מצב נפשי של רוגע שקט, ללא התרגשות או הפרעות.",
     "src": "https://he.wikipedia.org/wiki/%D7%A9%D7%9C%D7%95%D7%95%D7%94"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-21",
@@ -194,7 +242,7 @@
   ],
   "model_error": null,
   "clues": [],
-  "clue_tries": 3,
+  "clue_tries": 4,
   "confirmed": true
  },
  {
