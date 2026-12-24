@@ -1,5 +1,57 @@
 [
  {
+  "date": "2026-12-24",
+  "puzzle": 1768,
+  "word": "צד",
+  "guesses": 4,
+  "solved_at": "2026-12-24T00:03:51Z",
+  "hints": {
+   "closest1": 71.79,
+   "closest10": 62.97,
+   "closest1000": 47.08
+  },
+  "path": [
+   [
+    "מוסדות",
+    21.97,
+    -1
+   ],
+   [
+    "עזב",
+    16.99,
+    -1
+   ],
+   [
+    "עותק",
+    31.5,
+    -1
+   ],
+   [
+    "צד",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": 2.06,
+  "clues": [
+   {
+    "kind": "definition",
+    "he": "תפס בעל חיים, ומנע את חרותו.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A6%D7%93"
+   },
+   {
+    "kind": "definition",
+    "he": "תקף חית בר והרגה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%A6%D7%93"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ שלישי הוא גורם המעורב בקשר המתקיים בין שני ___.",
+    "src": "https://he.wikipedia.org/wiki/%D7%A6%D7%93_%D7%A9%D7%9C%D7%99%D7%A9%D7%99"
+   }
+  ]
+ },
+ {
   "date": "2026-12-23",
   "puzzle": 1767,
   "word": "נסיגה",
@@ -44,7 +96,8 @@
     "he": "___ היא פסיעה לתוך מישור הקיר היוצרת מראה מדורג.",
     "src": "https://he.wikipedia.org/wiki/%D7%A0%D7%A1%D7%99%D7%92%D7%94_(%D7%90%D7%93%D7%A8%D7%99%D7%9B%D7%9C%D7%95%D7%AA)"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-22",
