@@ -43,7 +43,7 @@ jobs:
             hebrew_w2v_words.txt
             hebrew_w2v_vectors.npy
           key: hebrew-w2v-67855af-v1
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - the solver's setup, saved by daily.yml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - the solver's setup, shared with daily.yml
         with:
           path: hebrew_w2v_fp60000.npy
           key: hebrew-w2v-fp60000-67855af-v1

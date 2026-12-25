@@ -82,7 +82,7 @@ jobs:
           key: hebrew-w2v-67855af-v1
       # the solver's one-time setup for this model (each word's closest words, a few minutes to build).
       # Its own entry: a cache entry is saved once and never updated, and the model's was saved
-      # before this file existed. Saved after the first run that builds it; checks.yml reuses it.
+      # before this file existed. Saved after the first run that builds it, here or in checks.yml.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
           path: hebrew_w2v_fp60000.npy
