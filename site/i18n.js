@@ -155,9 +155,9 @@ window.I18N = {
     H46: "המחשבון מראה איך הציון מחושב: כל מילה היא רשימה של 100 מספרים, והציון הוא הקוסינוס בין המילה שלכם למילה היומית, כפול 100.",
     H47: "המשחק המקורי", H48: "קוד מקור", H49: "קישורים",
     // the "How AI works" page
-    T6: "מה הקשר בין סמנטעל ל־ChatGPT? · BreakTheFun",
+    T6: "סמנטעל & AI · BreakTheFun",
     M0: "איך AI עובד",
-    M1: "מה הקשר בין סמנטעל ל־ChatGPT?",
+    M1: "סמנטעל & AI",
     M2: "מודלי שפה גדולים (LLM) כמו ChatGPT, Claude ו־Gemini מתחילים מאותו רעיון שהאתר הזה בנוי עליו: הופכים כל מילה לרשימה של מספרים, ומודדים עד כמה שתי רשימות קרובות זו לזו. האתר עצמו הוא לא LLM, אלא הצעד הראשון בדרך לשם. כל ההדגמות כאן רצות על המספרים האמיתיים של האתר.",
     M3: "מילה היא רשימה של מספרים",
     M4: "מחשב לא מבין מילים, אבל הוא מצוין במספרים. לכן כל מילה כאן היא רשימה של 100 מספרים. בחרו זוג מילים: במקומות שבהם שתי הרשימות מסכימות הציון עולה, ובמקומות שבהם הן חלוקות הוא יורד.",
@@ -363,9 +363,9 @@ window.I18N = {
     H46: "The calculator shows how the score is worked out: every word is a list of 100 numbers, and the score is the cosine between your word and the day's word, times 100.",
     H47: "The original game", H48: "Source code", H49: "Links",
     // the "How AI works" page
-    T6: "What does Semantle have to do with ChatGPT? · BreakTheFun",
+    T6: "Semantle & AI · BreakTheFun",
     M0: "How AI works",
-    M1: "What does Semantle have to do with ChatGPT?",
+    M1: "Semantle & AI",
     M2: "Large language models (LLMs) like ChatGPT, Claude and Gemini start from the same idea this site is built on: turn every word into a list of numbers, then measure how close two lists are. The site itself isn't an LLM. It's the first step on the way to one. Every demo here runs on the site's real numbers.",
     M3: "A word is a list of numbers",
     M4: "Computers don't understand words, but they're great with numbers. So every word here is a list of 100 numbers. Pick a pair of words: wherever the two lists agree the score goes up, and wherever they disagree it goes down.",
