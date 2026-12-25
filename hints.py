@@ -129,6 +129,12 @@ def mask(text: str, word: str, sim=None) -> str:
             return tok if (s is not None and s < (0.30 if same_root else 0.40) and not whole) else "___"
         if s is not None and s >= 0.45 and len(need) >= 2 and _subseq(need, _root(tok)) and len(_root(tok)) <= len(need) + 2:
             return "___"
+        # the other way round: words the answer is built from (ריקוד, שרוקד for רקדן; מלוכה for ממלכה),
+        # with or without a prefix (the model knows words without their prefixes)
+        for core in forms(tok):
+            r, s = _root(core), sim(core)
+            if s is not None and s >= 0.45 and len(r) >= 3 and r in need and len(need) - len(r) <= 1:
+                return "___"
         return tok
 
     return re.sub(r"[א-ת]+", judged, text)
@@ -148,8 +154,65 @@ def _wikt_page(title: str, s: requests.Session) -> str:
     return "" if "error" in data else data.get("parse", {}).get("wikitext", "")
 
 
-def wiktionary(word: str, s: requests.Session) -> dict:
-    """Part of speech (and gender) and definitions of the first entry on the Hebrew Wiktionary page."""
+def related(text: str, sim) -> float:
+    """How close a hint's words are to the answer in the word model: the average of its 3 closest words
+    (0 without the model). Tells the meanings of one spelling apart."""
+    best = []
+    for tok in re.findall(r"[א-ת]{3,}", text) if sim else []:
+        known = [x for x in (sim(tok), *(sim(tok[len(p):]) for p in PREFIXES if tok.startswith(p) and len(tok) - len(p) >= 3))
+                 if x is not None]
+        if known:
+            best.append(max(known))
+    best = sorted(best, reverse=True)[:3]
+    return sum(best) / len(best) if best else 0.0
+
+
+def _definitions(entry: str) -> list:
+    defs = []
+    for line in entry.splitlines():
+        if re.match(r"#(?![:*#])", line):                 # a definition, not an example or sub-item
+            d = plain(line.lstrip("#"))
+            if len(d) >= 4:
+                defs.append(d)
+    return defs[:3]
+
+
+def _entries(wt: str) -> list:
+    """The words on one Wiktionary page (same spelling, different words) that have definitions."""
+    return [p for p in re.split(r"\n==[^=].*?==\s*\n", "\n" + wt) if _definitions(p)]
+
+
+def _derived(wt: str) -> set:
+    """The words a Wiktionary page lists as derived from its own (the נגזרות section)."""
+    m = re.search(r"\n===+\s*נגזרות\s*===+\s*\n(.*?)(?=\n==|\Z)", "\n" + wt, re.S)
+    return set(re.findall(r"[א-ת]+", plain(m.group(1)))) if m else set()
+
+
+def base_form(word: str, s: requests.Session) -> dict:
+    """For a word with no dictionary entry of its own: the definitions of the verb it comes from.
+    An infinitive (לנוע) is explained under the past form (נע); a verbal noun or participle (נטישה)
+    under a word of the same root that lists it among its derived words (נטש)."""
+    if word.startswith("ל") and len(word) >= 4:
+        rest = word[1:]
+        for title in dict.fromkeys([rest, rest.replace("ו", ""), _skeleton(rest)]):
+            for entry in _entries(_wikt_page(title, s)) if len(title) >= 2 else []:
+                if re.search(r"\|\s*בניין\s*=", entry):       # a verb's entry
+                    return {"pos": "פועל", "defs": _definitions(entry), "title": title}
+    r = s.get(WIKT, params={"action": "query", "list": "search", "srsearch": word, "srlimit": 30,
+                            "format": "json", "formatversion": 2}, timeout=20)
+    titles = [NIQQUD.sub("", h["title"]) for h in r.json().get("query", {}).get("search", [])]
+    need = _root(word)
+    titles = [t for t in titles if t != word and re.fullmatch(r"[א-ת]+", t) and len(_root(t)) >= 2 and _subseq(_root(t), need)]
+    for title in titles[:6]:
+        wt = _wikt_page(title, s)
+        if word in _derived(wt) and _entries(wt):
+            return {"defs": _definitions(_entries(wt)[0]), "title": title}
+    return {}
+
+
+def wiktionary(word: str, s: requests.Session, sim=None) -> dict:
+    """Part of speech (and gender) and definitions from the word's Hebrew Wiktionary page: its first
+    entry, unless the word model says another word with the same spelling is clearly the one meant."""
     wt = _wikt_page(word, s)
     if not wt:   # entries are often titled with niqqud: find one whose plain spelling is the word
         r = s.get(WIKT, params={"action": "query", "list": "search", "srsearch": word, "srlimit": 10,
@@ -160,9 +223,12 @@ def wiktionary(word: str, s: requests.Session) -> dict:
                 break
     if not wt:
         return {}
-    # a page can hold several words with the same spelling: use the first entry only
-    parts = re.split(r"\n==[^=].*?==\s*\n", "\n" + wt)
-    wt = next((p for p in parts if re.search(r"^#(?![:*#])", p, re.M)), wt)
+    # a page can hold several words with the same spelling
+    parts = _entries(wt)
+    if parts:
+        fit = [related(" ".join(_definitions(p)), sim) for p in parts]
+        best = fit.index(max(fit))
+        wt = parts[best] if fit[best] >= fit[0] + 0.10 else parts[0]
     out = {}
     pos = re.search(r"\|\s*חלק דיבר\s*=\s*([^|\n}]+)", wt)
     gender = re.search(r"\|\s*מין\s*=\s*([^|\n}]+)", wt)
@@ -170,13 +236,7 @@ def wiktionary(word: str, s: requests.Session) -> dict:
         p = plain(pos.group(1))
         g = plain(gender.group(1)) if gender else ""
         out["pos"] = p + (f", {g}" if g and g not in p else "")
-    defs = []
-    for line in wt.splitlines():
-        if re.match(r"#(?![:*#])", line):                 # a definition, not an example or sub-item
-            d = plain(line.lstrip("#"))
-            if len(d) >= 4:
-                defs.append(d)
-    out["defs"] = defs[:3]
+    out["defs"] = _definitions(wt)
     return out
 
 
@@ -191,7 +251,10 @@ def _wiki_summary(title: str, s: requests.Session) -> dict:
     return {} if d.get("type") == "disambiguation" else d
 
 
-def wikipedia(word: str, s: requests.Session) -> dict:
+NARROW = 0.40   # an article on one special meaning, "<word> (topic)", must be at least this related
+
+
+def wikipedia(word: str, s: requests.Session, sim=None) -> dict:
     d = _wiki_summary(word, s)
     if not d:
         # No plain article: look for one titled "<word> (topic)" or "<word> <something>".
@@ -200,8 +263,11 @@ def wikipedia(word: str, s: requests.Session) -> dict:
         titles = [h["title"] for h in r.json().get("query", {}).get("search", [])] if r.ok else []
         good = [t for t in titles if re.fullmatch(re.escape(word) + r" \([^)]+\)", t)]
         good += [t for t in titles if t.startswith(word + " ") and t not in good and len(t.split()) <= 3]
-        for t in good[:2]:
+        for t in good[:4]:
             d = _wiki_summary(t, s)
+            # נסיגה (אדריכלות) is about a step in a wall, not a retreat: skip a meaning the model finds far off
+            if d and sim and "(" in t and related(f"{d.get('description') or ''} {d.get('extract') or ''}"[:400], sim) < NARROW:
+                d = {}
             if d:
                 break
     if not d:
@@ -225,18 +291,23 @@ def clues_for(word: str, s: requests.Session = None, sim=None) -> list:
     s.headers.update(UA)
     wt, wp, failed = {}, {}, 0
     try:
-        wt = wiktionary(word, s)
+        wt = wiktionary(word, s, sim)
     except Exception as e:
         failed += 1
         print(f"  Wiktionary: {e}", file=sys.stderr)
     try:
-        wp = wikipedia(word, s)
+        wp = wikipedia(word, s, sim)
     except Exception as e:
         failed += 1
         print(f"  Wikipedia: {e}", file=sys.stderr)
     if failed == 2:
         raise FetchFailed(f"both sources failed for {word}")
-    wikt_src = f"https://he.wiktionary.org/wiki/{urllib.parse.quote(word)}"
+    if not failed and not wt.get("defs") and not wp:
+        try:
+            wt = {**base_form(word, s), **{k: v for k, v in wt.items() if v}}
+        except Exception as e:
+            print(f"  Wiktionary (base form): {e}", file=sys.stderr)
+    wikt_src = f"https://he.wiktionary.org/wiki/{urllib.parse.quote(wt.get('title', word))}"
     out, seen = [], set()
     def add(kind, text, src):
         text = short(mask(text, word, sim)).strip()
@@ -316,7 +387,8 @@ if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--fill":
         fill(sys.argv[2])
     elif len(sys.argv) >= 2:
+        judge = model_judge(os.environ.get("BTF_MODEL_DIR", os.path.dirname(os.path.abspath(__file__))))
         for w in sys.argv[1:]:
-            print(w, json.dumps(clues_for(w), ensure_ascii=False, indent=1))
+            print(w, json.dumps(clues_for(w, sim=judge(w) if judge else None), ensure_ascii=False, indent=1))
     else:
         print(__doc__)

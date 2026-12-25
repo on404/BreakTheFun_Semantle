@@ -137,9 +137,11 @@ class Solver:
     # The game usually draws its secret from the first 10,001 words of its list, but not always
     # (its setup script can draw from the whole list, and the admin can type any word: #1757 was word
     # 21,178, #1760 word 11,947). So the penalty grows in steps: light just past the pool, heavier for
-    # rare words. Replayed on 20 days x 3: a flat -4 took 8 on #1757 and 9 on #1760 (5.17 avg);
-    # -1.5 up to word 25,000 and -6 after takes 5-6 on both (4.97 avg, +0.13 on usual days).
-    pool_size, pool_bonus, pool_near_size, pool_near, pool_outside = 10001, 0.0, 25000, -1.5, -6.0
+    # rare words. 4 of the first 29 secrets were outside the pool. Replayed on those 29 days x 4: -1.5 up
+    # to word 25,000 and -4.5 after, with home-page fingerprints for 60,000 words instead of 30,000, takes
+    # 5 on #1765 (word 31,404; it took 10) and 5.01 on average (was 5.18), the same on usual days.
+    pool_size, pool_bonus, pool_near_size, pool_near, pool_outside = 10001, 0.0, 25000, -1.5, -4.5
+    pool_past = -12.0  # past answers: the game never reuses a secret
     n_seeds = 0        # fixed opening guesses (0: openers are chosen like any probe)
     K_open = 3000      # likely secrets considered for the first few guesses
     fp_shape_sigma = 1.2   # home-page hints: how closely their pattern must match (points)
@@ -172,9 +174,9 @@ class Solver:
         self.pool = np.full(n, self.pool_outside, np.float32)
         self.pool[:self.pool_near_size] = self.pool_near
         self.pool[:self.pool_size] = self.pool_bonus
-        for w in past_answers:                    # the game never reuses a secret
+        for w in past_answers:
             if w in self.idx:
-                self.pool[self.idx[w]] = self.pool_outside
+                self.pool[self.idx[w]] = self.pool_past
         self.cur_sigma = self.sigma
         self.fp_ll: Optional[np.ndarray] = None
         self.mode = "score"
