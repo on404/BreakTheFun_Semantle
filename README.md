@@ -2,7 +2,7 @@
 
 Automated nightly solver, progressive hint system, and interactive word-vector calculator for [Hebrew Semantle (סמנטעל)](https://semantle.ishefi.com/).
 
-**[Live Site](https://on404.github.io/BreakTheFun_Semantle/)** · [Score Calculator](https://on404.github.io/BreakTheFun_Semantle/calc.html) · [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html) · [How AI works](https://on404.github.io/BreakTheFun_Semantle/llm.html) · [RSS Feed](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
+**[Live Site](https://on404.github.io/BreakTheFun_Semantle/)** · [Score Calculator](https://on404.github.io/BreakTheFun_Semantle/calc.html) · [Stats](https://on404.github.io/BreakTheFun_Semantle/stats.html) · [Semantle & AI](https://on404.github.io/BreakTheFun_Semantle/llm.html) · [RSS Feed](https://on404.github.io/BreakTheFun_Semantle/feed.xml)
 
 ---
 
@@ -27,7 +27,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 ### Browser Extension, Stats & Extras
 - **Cross-browser extension:** Available for Chrome, Edge, Brave, Opera, Firefox, and Safari (downloads on the calculator page). Opens the calculator in a toolbar popup with live score/rank against today's hidden word, nearest neighbors, word sums, per-puzzle guess history, and a right-click context menu to score any highlighted word on the web.
 - **Stats:** Track daily guess counts and measure how far the game's scores diverge from our public word model.
-- **How AI works:** A page that shows, with live demos on the real word vectors, how the idea behind this site is the first step inside LLMs such as ChatGPT, and what they add to it.
+- **Semantle & AI:** A page that shows, with live demos on the real word vectors, how the idea behind this site is the first step inside LLMs such as ChatGPT, and what they add to it.
 - **Localization, PWA & feeds:** Full Hebrew (default, RTL) and English (LTR) UI, light/dark themes, responsive layout, offline PWA installation, an RSS feed, and optional Telegram posts for each new word. The [privacy page](https://on404.github.io/BreakTheFun_Semantle/privacy.html) explains what the site and extension store (nothing leaves your browser).
 
 ## How the Solver Works
