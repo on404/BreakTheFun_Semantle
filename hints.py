@@ -154,11 +154,11 @@ def _wikt_page(title: str, s: requests.Session) -> str:
     return "" if "error" in data else data.get("parse", {}).get("wikitext", "")
 
 
-def related(text: str, sim) -> float:
+def related(text: str, word: str, sim) -> float:
     """How close a hint's words are to the answer in the word model: the average of its 3 closest words
-    (0 without the model). Tells the meanings of one spelling apart."""
+    (0 without the model). Tells the meanings of one spelling apart. The answer itself doesn't count."""
     best = []
-    for tok in re.findall(r"[א-ת]{3,}", text) if sim else []:
+    for tok in re.findall(r"[א-ת]{3,}", mask(text, word, sim)) if sim else []:
         known = [x for x in (sim(tok), *(sim(tok[len(p):]) for p in PREFIXES if tok.startswith(p) and len(tok) - len(p) >= 3))
                  if x is not None]
         if known:
@@ -198,9 +198,10 @@ def base_form(word: str, s: requests.Session) -> dict:
             for entry in _entries(_wikt_page(title, s)) if len(title) >= 2 else []:
                 if re.search(r"\|\s*בניין\s*=", entry):       # a verb's entry
                     return {"pos": "פועל", "defs": _definitions(entry), "title": title}
-    r = s.get(WIKT, params={"action": "query", "list": "search", "srsearch": word, "srlimit": 30,
-                            "format": "json", "formatversion": 2}, timeout=20)
-    titles = [NIQQUD.sub("", h["title"]) for h in r.json().get("query", {}).get("search", [])]
+    r = s.get(WIKT, params={"action": "query", "list": "backlinks|search", "bltitle": word, "blnamespace": 0, "bllimit": 200,
+                            "srsearch": word, "srlimit": 30, "format": "json", "formatversion": 2}, timeout=20)
+    found = r.json().get("query", {})             # pages that link to the word, then pages that mention it
+    titles = list(dict.fromkeys(NIQQUD.sub("", h["title"]) for h in found.get("backlinks", []) + found.get("search", [])))
     need = _root(word)
     titles = [t for t in titles if t != word and re.fullmatch(r"[א-ת]+", t) and len(_root(t)) >= 2 and _subseq(_root(t), need)]
     for title in titles[:6]:
@@ -226,7 +227,7 @@ def wiktionary(word: str, s: requests.Session, sim=None) -> dict:
     # a page can hold several words with the same spelling
     parts = _entries(wt)
     if parts:
-        fit = [related(" ".join(_definitions(p)), sim) for p in parts]
+        fit = [related(" ".join(_definitions(p)), word, sim) for p in parts]
         best = fit.index(max(fit))
         wt = parts[best] if fit[best] >= fit[0] + 0.10 else parts[0]
     out = {}
@@ -251,11 +252,8 @@ def _wiki_summary(title: str, s: requests.Session) -> dict:
     return {} if d.get("type") == "disambiguation" else d
 
 
-NARROW = 0.40   # an article on one special meaning, "<word> (topic)", must be at least this related
-
-
-def wikipedia(word: str, s: requests.Session, sim=None) -> dict:
-    d = _wiki_summary(word, s)
+def wikipedia(word: str, s: requests.Session) -> dict:
+    d, narrow = _wiki_summary(word, s), False
     if not d:
         # No plain article: look for one titled "<word> (topic)" or "<word> <something>".
         r = s.get(WIKI_API, params={"action": "query", "list": "search", "srsearch": f'intitle:"{word}"',
@@ -263,18 +261,15 @@ def wikipedia(word: str, s: requests.Session, sim=None) -> dict:
         titles = [h["title"] for h in r.json().get("query", {}).get("search", [])] if r.ok else []
         good = [t for t in titles if re.fullmatch(re.escape(word) + r" \([^)]+\)", t)]
         good += [t for t in titles if t.startswith(word + " ") and t not in good and len(t.split()) <= 3]
-        for t in good[:4]:
-            d = _wiki_summary(t, s)
-            # נסיגה (אדריכלות) is about a step in a wall, not a retreat: skip a meaning the model finds far off
-            if d and sim and "(" in t and related(f"{d.get('description') or ''} {d.get('extract') or ''}"[:400], sim) < NARROW:
-                d = {}
+        for t in good[:2]:
+            d, narrow = _wiki_summary(t, s), "(" in t
             if d:
                 break
     if not d:
         return {}
     extract = NIQQUD.sub("", d.get("extract") or "")
     first = re.split(r"(?<=[.!?])\s", extract, maxsplit=1)[0] if extract else ""
-    return {"description": NIQQUD.sub("", d.get("description") or ""), "first": first,
+    return {"description": NIQQUD.sub("", d.get("description") or ""), "first": first, "narrow": narrow,
             "url": (d.get("content_urls") or {}).get("desktop", {}).get("page")}
 
 
@@ -296,17 +291,22 @@ def clues_for(word: str, s: requests.Session = None, sim=None) -> list:
         failed += 1
         print(f"  Wiktionary: {e}", file=sys.stderr)
     try:
-        wp = wikipedia(word, s, sim)
+        wp = wikipedia(word, s)
     except Exception as e:
         failed += 1
         print(f"  Wikipedia: {e}", file=sys.stderr)
     if failed == 2:
         raise FetchFailed(f"both sources failed for {word}")
-    if not failed and not wt.get("defs") and not wp:
+    # No dictionary entry, and no article or only one on a special meaning (נסיגה (אדריכלות) is a step in
+    # a wall, not a retreat): try the word's base form, and keep whichever is closer to the answer.
+    if not failed and not wt.get("defs") and (not wp or wp["narrow"]):
         try:
-            wt = {**base_form(word, s), **{k: v for k, v in wt.items() if v}}
+            base = base_form(word, s)
         except Exception as e:
+            base = {}
             print(f"  Wiktionary (base form): {e}", file=sys.stderr)
+        if base and (not wp or related(" ".join(base["defs"]), word, sim) >= related(wp["description"] + " " + wp["first"], word, sim)):
+            wt, wp = {**base, **{k: v for k, v in wt.items() if v}}, {}
     wikt_src = f"https://he.wiktionary.org/wiki/{urllib.parse.quote(wt.get('title', word))}"
     out, seen = [], set()
     def add(kind, text, src):

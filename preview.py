@@ -11,5 +11,5 @@ for e in d:
         for x in b:
             if x not in a: print("PV    +",x)
         print("PV    src", {c["src"].rsplit("/",1)[1][:60] for c in new})
-wt=H._wikt_page("נע",s); print("RAW",wt[:700].replace("\n","⏎"))
-for t in ("הכין","הסיג","נסוג","הוכן"): print("RAW",t,sorted(H._derived(H._wikt_page(t,s))))
+for w in ("מוכן","נסיגה","לנוע","נטישה","לכתוב","הליכה","מאבק","כתיבה","להתחיל","נגינה"):
+    b=H.base_form(w,s); print("RAW",w,b, round(H.related(" ".join(b.get("defs",[])),w,j(w)),2))
