@@ -1,0 +1,45 @@
+name: Save the word model
+on:
+  push:
+    branches: [save-model]
+permissions:
+  contents: write
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: |
+            hebrew_w2v_words.txt
+            hebrew_w2v_vectors.npy
+          key: hebrew-w2v-67855af-v1
+          fail-on-cache-miss: true
+      - name: Check the files are the exact originals
+        run: |
+          ls -l
+          sha256sum -c - <<'SUMS'
+          ce387872ec6a6cebffee13c3abe317cdc79f6bfb5e0c6ad2e643cb9c1a9af643  hebrew_w2v_words.txt
+          eb315e22d710cba44c84960abea4f53347d117aa73c08af639c2687c15db0d23  hebrew_w2v_vectors.npy
+          SUMS
+      - name: Save them to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG=word-model-v1
+          curl -fsS https://www.apache.org/licenses/LICENSE-2.0.txt -o LICENSE-Apache-2.0.txt
+          cat > notes.md <<'MD'
+          The Hebrew word2vec model the solver and the calculator use: `hebrew_w2v_words.txt` (the words) and `hebrew_w2v_vectors.npy` (their 100-number vectors). `word_model.py` downloads them from here and checks their SHA-256.
+
+          Model: [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) by Iddo Yadlin, Apache License 2.0 (attached). Trained on Hebrew Wikipedia. The files are unchanged copies.
+          MD
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target main --latest=false --title "Word model" --notes-file notes.md || echo "(create answered an error; checking)"
+          sleep 5
+          gh release upload "$TAG" hebrew_w2v_words.txt hebrew_w2v_vectors.npy LICENSE-Apache-2.0.txt --clobber || echo "(upload answered an error; checking)"
+          gh release edit "$TAG" --draft=false >/dev/null 2>&1 || true
+          sleep 5
+          gh release view "$TAG" --json isDraft,assets,url --jq '.url, .isDraft, (.assets[]|"\(.name) \(.size)")'
+          mkdir back && cd back
+          for f in hebrew_w2v_words.txt hebrew_w2v_vectors.npy; do curl -fsSL "https://github.com/$GH_REPO/releases/download/$TAG/$f" -o "$f"; cmp "$f" "../$f" && echo "$f: downloads back identical"; done
