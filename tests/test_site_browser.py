@@ -16,7 +16,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = os.environ.get("REQUIRE_BROWSER_CHECKS") == "1"
 AXE = os.environ.get("AXE_JS") or os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
-BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 120, "puzzle": 180}
+BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 120, "llm.html": 180, "puzzle": 180}
 
 
 def need(ok, why):
@@ -47,7 +47,7 @@ def site(tmp_path_factory):
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     newest = max(glob.glob(os.path.join(out, "puzzle-*.html")), key=lambda p: int(re.search(r"(\d+)", os.path.basename(p)).group(1)))
-    yield f"http://127.0.0.1:{srv.server_address[1]}/", ["", "calc.html", "stats.html", "privacy.html", os.path.basename(newest)]
+    yield f"http://127.0.0.1:{srv.server_address[1]}/", ["", "calc.html", "stats.html", "llm.html", "privacy.html", os.path.basename(newest)]
     srv.shutdown()
 
 

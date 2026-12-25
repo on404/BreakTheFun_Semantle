@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מה הקשר בין סמנטעל ל־ChatGPT? · BreakTheFun</title>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="description" content="איך עובד מודל שפה (LLM) כמו ChatGPT? שלוש הדגמות חיות על וקטורים אמיתיים מסמנטעל: מילים הופכות למספרים, לומדים מניחושים, והקשר משנה משמעות. How LLMs work, shown with Hebrew Semantle's real word vectors.">
+<link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/llm.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="מה הקשר בין סמנטעל ל־ChatGPT? · BreakTheFun">
+<meta property="og:description" content="איך עובד מודל שפה (LLM) כמו ChatGPT? שלוש הדגמות חיות על וקטורים אמיתיים מסמנטעל: מילים הופכות למספרים, לומדים מניחושים, והקשר משנה משמעות. How LLMs work, shown with Hebrew Semantle's real word vectors.">
+<meta property="og:image" content="https://on404.github.io/BreakTheFun_Semantle/icons/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1012">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="alternate" type="application/rss+xml" title="BreakTheFun · סמנטעל" href="feed.xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script>(function(){var d=document.documentElement,l="he";try{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t;if(localStorage.getItem("lang")==="en")l="en"}catch(e){}d.lang=l;d.dir=l==="he"?"rtl":"ltr"})()</script>
+<link rel="stylesheet" href="llm.css">
+</head>
+<body data-title="T6">
+<div class="wrap">
+  <header>
+    <a class="brand" href="./"><img src="icons/logo-96.webp" alt="" width="40" height="40"><span>Break<b>The</b>Fun</span></a>
+    <nav class="tabs" aria-label="Pages" data-i18n-aria="NAV">
+      <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><rect x="8" y="13" width="4" height="4" rx="1" fill="currentColor" stroke="none"/></svg><span data-i18n="S1">Today</span></a>
+      <a href="calc.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span data-i18n="H1">Calculator</span></a>
+      <a href="stats.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3.5" height="6" rx="1"/><rect x="10.5" y="6" width="3.5" height="11" rx="1"/><rect x="15.5" y="9" width="3.5" height="8" rx="1"/></svg><span data-i18n="H2">Stats</span></a>
+      <a href="llm.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="2.2"/><circle cx="5.5" cy="17" r="2.2"/><circle cx="18.5" cy="12" r="2.6"/><path d="M7.6 7.9l8.4 3.2M7.6 16.1l8.4-3.2"/></svg><span data-i18n="M0">How AI works</span></a>
+    </nav>
+    <div class="tools">
+      <a href="feed.xml" title="RSS feed: get each new word in your feed reader" aria-label="RSS" data-i18n-title="H4"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg></a>
+      <button class="lang" id="langBtn" type="button">EN</button>
+      <button class="icon" id="themeBtn" type="button" aria-label="Switch light/dark theme" title="Light/dark" data-i18n-aria="H5" data-i18n-title="H6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    </div>
+  </header>
+  <main>
+
+  <h1 class="he" data-i18n="M1">What does Semantle have to do with ChatGPT?</h1>
+  <p class="intro" data-i18n="M2"></p>
+
+  <h2 data-i18n="M3">A word is a list of numbers</h2>
+  <p class="lead" data-i18n="M4"></p>
+  <section class="demo" aria-labelledby="d1">
+    <h3 class="sr" id="d1" data-i18n="M5">Where they agree</h3>
+    <div class="choices" id="pairs"></div>
+    <div class="strips">
+      <div><b id="nameA"></b><div id="stripA"></div></div>
+      <div><b id="nameB"></b><div id="stripB"></div></div>
+      <div class="sum"><b data-i18n="M5">Where they agree</b><div id="stripAB"></div></div>
+    </div>
+    <div class="key">
+      <span><i class="yes"></i><span data-i18n="M6">Agree</span></span><span><i class="no"></i><span data-i18n="M7">Disagree</span></span>
+      <span class="total" role="status"><span data-i18n="M8">Score</span> <b class="mono" id="pairScore">–</b></span>
+    </div>
+  </section>
+  <div class="inllm"><b data-i18n="M9">And in an LLM?</b><p data-i18n="M10"></p></div>
+
+  <h2 id="h2" data-i18n="M11">Learning by guessing</h2>
+  <p class="lead" data-i18n="M12"></p>
+  <section class="demo" aria-labelledby="h2">
+    <div class="choices stack" id="sentences"></div>
+    <ol class="meters" id="chances"></ol>
+    <p class="verdict" id="sentenceNote" role="status"></p>
+    <p class="fine" data-i18n="M13"></p>
+  </section>
+  <div class="inllm"><b data-i18n="M9">And in an LLM?</b><p data-i18n="M20"></p></div>
+
+  <h2 id="h3" data-i18n="M21">What's missing here: context</h2>
+  <p class="lead" data-i18n="M22"></p>
+  <section class="demo" aria-labelledby="h3">
+    <div class="choices stack" id="contexts"></div>
+    <div class="twin">
+      <div><h3 data-i18n="M26">Close to food</h3><ul class="meters" id="food"></ul></div>
+      <div><h3 data-i18n="M27">Close to war</h3><ul class="meters" id="war"></ul></div>
+    </div>
+  </section>
+  <div class="inllm"><b data-i18n="M9">And in an LLM?</b><p data-i18n="M28"></p></div>
+
+  <h2 data-i18n="M29">This site vs an LLM</h2>
+  <p class="lead" data-i18n="M30"></p>
+  <table class="versus">
+    <thead><tr><td></td><th scope="col" data-i18n="M31">This site</th><th scope="col">GPT-3</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" data-i18n="M32"></th><td data-i18n="M33"></td><td data-i18n="M34"></td></tr>
+      <tr><th scope="row" data-i18n="M35"></th><td data-i18n="M36"></td><td data-i18n="M37"></td></tr>
+      <tr><th scope="row" data-i18n="M38"></th><td class="mono">100</td><td class="mono">12,288</td></tr>
+      <tr><th scope="row" data-i18n="M39"></th><td data-i18n="M40"></td><td data-i18n="M41"></td></tr>
+      <tr><th scope="row" data-i18n="M42"></th><td data-i18n="M43"></td><td data-i18n="M44"></td></tr>
+      <tr><th scope="row" data-i18n="M45"></th><td data-i18n="M46"></td><td data-i18n="M47"></td></tr>
+    </tbody>
+  </table>
+
+  <h2 data-i18n="M48">So why is this the base?</h2>
+  <p class="lead" data-i18n="M49"></p>
+  <p class="lead more" data-i18n="M50"></p>
+  <p class="go"><a href="calc.html" data-i18n="M51">Try your own word in the calculator</a></p>
+  <p class="fine" data-i18n-html="M52"></p>
+
+  </main>
+  <footer>
+    <p><a href="privacy.html" data-i18n="PV0">Privacy</a></p>
+    <p data-i18n-html="C50"></p>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script src="common.js"></script>
+<script src="llm.js"></script>
+</body>
+</html>

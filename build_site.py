@@ -147,7 +147,7 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
     T = he_texts(out_dir)
     made = []
     tr = lambda k, **p: re.sub(r"\{(\w+)\}", lambda m: str(p.get(m.group(1), m.group(0))), T.get(k, k))
-    for name in ("index.html", "calc.html", "stats.html", "privacy.html"):
+    for name in ("index.html", "calc.html", "stats.html", "llm.html", "privacy.html"):
         path = os.path.join(out_dir, name)
         page = open(path, encoding="utf-8").read()
         # text of elements marked data-i18n="KEY" (only plain-text elements)
@@ -267,7 +267,7 @@ def version_assets(out_dir: str) -> str:
         return d.hexdigest()[:10]
 
     split_i18n(out_dir)
-    assets = [a for a in ("style.css", "common.js", "i18n.he.js", "i18n.en.js", "explain.js", "calc.js", "calc.css", "stats.css", "fonts/fonts.css", "manifest.webmanifest")
+    assets = [a for a in ("style.css", "common.js", "i18n.he.js", "i18n.en.js", "explain.js", "calc.js", "calc.css", "stats.css", "llm.js", "llm.css", "fonts/fonts.css", "manifest.webmanifest")
               if os.path.exists(os.path.join(out_dir, a))]
     model = h("model/words.txt", "model/vecs.bin") if os.path.exists(os.path.join(out_dir, "model", "vecs.bin")) else ""
     calc = os.path.join(out_dir, "calc.js")     # the calculator's script fetches the model itself
@@ -421,7 +421,7 @@ def main() -> None:
         json.dump(light_archive(records), f, ensure_ascii=False, separators=(",", ":"))
     newest_day = max((d for _, d in pages), default=now.date().isoformat())
     urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
-            (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]
+            (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "llm.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]
     urls += [(f"{SITE_URL}puzzle-{n}.html", d, "never") for n, d in sorted(pages, key=lambda x: x[1], reverse=True)]
     with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')

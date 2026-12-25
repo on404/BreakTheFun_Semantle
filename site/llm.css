@@ -1,0 +1,61 @@
+/* "How AI works" page: the demos and the comparison table */
+.demo { margin-top: 18px; padding: 20px 22px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.lead { max-width: 66ch; margin: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices.stack { flex-direction: column; align-items: stretch; }
+.choice { font: 400 15px/1.45 var(--sans); padding: 9px 16px; background: var(--panel2); color: var(--ink); border: 1.5px solid transparent; border-radius: 18px; text-align: start; }
+.choice .whole { display: inline-block; }
+.choice:hover { border-color: var(--accent); filter: none; }
+.choice[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* the two lists, and where they agree */
+.strips { margin: 20px 0 0; display: grid; gap: 14px; }
+.strips b { display: block; margin-bottom: 4px; font-size: 15px; }
+.strips svg { display: block; width: 100%; height: 44px; }
+.strips .sum svg { height: 84px; }
+.strips path.val { fill: var(--dim); }
+.strips path.yes, .key .yes { fill: var(--ok); background: var(--ok); }
+.strips path.no, .key .no { fill: var(--hot); background: var(--hot); }
+.key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-top: 14px; font-size: 14px; color: var(--dim); }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 7px; }
+.key .total { margin-inline-start: auto; color: var(--ink); font-size: 16px; }
+.key .total b { font: 800 34px/1 var(--sans); font-variant-numeric: tabular-nums; margin-inline-start: 6px; }
+
+/* word, bar, number */
+.meters { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 9px; }
+.meters li { display: grid; grid-template-columns: minmax(86px, auto) 1fr 46px; align-items: center; gap: 12px; }
+.meters { grid-template-columns: minmax(86px, max-content) 1fr 46px; column-gap: 12px; }
+.meters li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.meters .w { font-weight: 700; }
+.meters .track { height: 14px; border-radius: 7px; background: var(--panel2); overflow: hidden; }
+.meters .track i { display: block; height: 100%; width: 0; border-radius: 7px; background: var(--accent); transition: width .5s cubic-bezier(.2, .8, .3, 1); }
+.meters .num { text-align: end; font-weight: 700; }
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 20px; }
+.twin h3 { margin: 0; font-size: 16px; }
+.twin .meters { margin-top: 10px; }
+#war .track i { background: var(--hot); }
+#food .track i { background: var(--warm); }
+.fine { margin: 14px 0 0; font-size: 14px; color: var(--dim); }
+.verdict { margin: 16px 0 0; font-weight: 700; min-height: 1.6em; }
+
+/* what an LLM does with the same idea */
+.inllm { margin: 14px 0 0; padding: 16px 22px; background: var(--panel2); border-radius: var(--r-lg); }
+.inllm b { display: block; }
+.inllm p { margin: 4px 0 0; max-width: 66ch; }
+
+.versus { margin-top: 16px; }
+.versus thead th { font-size: 15px; font-weight: 700; color: var(--ink); }
+.versus tbody th { font-size: 14px; background: none; vertical-align: middle; padding-inline-start: 0; }
+.versus td { width: 36%; }
+.versus td:nth-child(2) { border-inline-start: 1px solid var(--line); border-start-start-radius: var(--r-md); border-end-start-radius: var(--r-md); }
+.go { margin-top: 22px; }
+.go a { display: inline-block; padding: 12px 24px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }
+.go a:hover { filter: brightness(1.08); }
+
+@media (max-width: 640px) {
+  .demo { padding: 16px; }
+  .inllm { padding: 14px 16px; }
+  .twin { grid-template-columns: 1fr; gap: 20px; }
+}
+.lead.more { margin-top: 12px; }
+.versus thead td { background: none; border: 0; }
