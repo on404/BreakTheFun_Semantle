@@ -21,7 +21,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 - **Step-by-step math walkthrough:** Inspect the raw 100-dimensional vectors, element-wise multiplication, dot product, length normalization (cosine similarity), `×100` scaling, an exact geometric drawing of the angle between vectors, and how similarity maps to rank.
 - **3D neighborhood & table view:** Rotate an interactive 3D plot of the nearest words around the hidden target, or inspect the same neighborhood as a table. Input words are excluded from the neighbor list by default (matching classic word2vec demos), with a single toggle to reveal them and see how often one of your input words is actually the closest vector.
 - **Custom semantic axes:** Choose two pairs of opposite words (e.g., `man ↔ woman`, `child ↔ old`) to project and plot every word by how strongly it leans toward each pole.
-- **Pairwise comparison:** Compare any two words or vector sums directly.
+- **Pairwise comparison:** Compare any two words directly.
 - **Mini-games:** Play **Which is closer?** and **Odd one out** across four difficulty levels (*Easy*, *Medium*, *Hard*, *Impossible*). Games start on *Easy* and advance after three consecutive right answers (or you can lock a chosen level); real similarity scores appear after every answer.
 
 ### Browser Extension, Stats & Extras
@@ -34,7 +34,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 1. **Model baseline:** Both the game and this solver score guesses via `cosine similarity × 100` using 100-dimensional word2vec models trained with the public [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) recipe (Hebrew Wikipedia with split prefixes). Because the two builds differ slightly, real game scores typically vary from our local model by ~2.5 points.
 2. **Pre-guess pruning:** Before sending a single guess, the solver reads the three public benchmark scores on the game's home page (the closest, 10th-closest, and 1000th-closest words to the secret) and compares them against every common word's neighborhood, immediately eliminating most of the vocabulary.
 3. **Information-theoretic search:** After each guess, the solver scores every remaining candidate by how well it explains all observed scores (allowing for model variance) and selects the next guess to split the remaining candidates as evenly as possible. If game scores diverge further from the local model than expected, it automatically switches to a slower pattern-matching fallback that compares relative score curves.
-4. **Rate-limit etiquette:** Most puzzles are solved in **5–8 guesses**, sent in bursts strictly within the game's rate limits—never faster. Each run checks the active puzzle number first and exits immediately if the puzzle is already solved.
+4. **Rate-limit etiquette:** Most puzzles are solved in **2–7 guesses**, sent in bursts strictly within the game's rate limits—never faster. Each run checks the active puzzle number first and exits immediately if the puzzle is already solved.
 
 ## Automation & Schedule
 
@@ -61,7 +61,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | `.github/workflows/checks.yml` | Tests on every push and pull request |
 | `.github/workflows/extension.yml` | Packs the browser extension and attaches it to a GitHub Release |
 | `tests/` | Offline replays of archived days, hint masking, texts, data, extension and game-watcher checks, plus the built site in a real browser: accessibility, errors and page weight (`python -m pytest`) |
-| `requirements.txt`, `requirements-dev.txt` | Pinned versions (Dependabot proposes updates) |
+| `requirements.txt`, `requirements-dev.txt` | Pinned versions |
 
 ## Run the Solver Locally
 
@@ -70,7 +70,7 @@ pip install -r requirements.txt
 python semantle_solver.py
 ```
 
-The first run downloads the word model (~72 MB) and precomputes nearest-neighbor metrics for common words (about a minute); subsequent runs start in seconds.
+The first run downloads the word model (~72 MB) and precomputes nearest-neighbor metrics for common words (a few minutes); subsequent runs start in seconds.
 
 ## Credits & Disclaimer
 

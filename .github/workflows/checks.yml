@@ -5,7 +5,7 @@ name: Checks
 # website in a real browser (accessibility, script errors, security policy, page weight).
 on:
   push:
-    branches: [main]          # pull requests (including Dependabot's) are tested by the pull_request trigger
+    branches: [main]          # pull requests are tested by the pull_request trigger
     paths-ignore: ["site/data/answers.json", "monitor/**"]   # the nightly run checks its own data
   pull_request: {}
   workflow_dispatch: {}
@@ -45,8 +45,8 @@ jobs:
           key: hebrew-w2v-67855af-v1
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - the solver's setup, saved by daily.yml
         with:
-          path: hebrew_w2v_fp30000.npy
-          key: hebrew-w2v-fp30000-67855af-v1
+          path: hebrew_w2v_fp60000.npy
+          key: hebrew-w2v-fp60000-67855af-v1
 
       - name: Check the archive
         run: python check_data.py site/data/answers.json

@@ -52,14 +52,13 @@ def _iter_vectors(path: str, limit: int):
 # The public twin of the game's own model: Iddo Yadlin's hebrew-w2v (word2vec,
 # skip-gram, 100 dims, Hebrew Wikipedia with prefixes split off; Apache-2.0).
 # The site says its model "was trained as described" there. Checked against 18
-# real site scores it is off by ~2.5 points (r = 0.99). Copy pinned to a commit
-# of github.com/eyalkaufman/semantle-kakianaki, verified by SHA-256.
-_SITE_BASE = ("https://raw.githubusercontent.com/eyalkaufman/semantle-kakianaki/"
-              "67855af548eea367abc1866f5cad4f61c61709d5/backend/data/")
+# real site scores it is off by ~2.5 points (r = 0.99). Our own copy, in this
+# repository's releases, verified by SHA-256 (the repository it first came from is gone).
+_SITE_BASE = "https://github.com/on404/BreakTheFun_Semantle/releases/download/word-model-v1/"
 SITE_MODEL = {
-    "hebrew_w2v_words.txt": (_SITE_BASE + "words_full.txt",
+    "hebrew_w2v_words.txt": (_SITE_BASE + "hebrew_w2v_words.txt",
                              "ce387872ec6a6cebffee13c3abe317cdc79f6bfb5e0c6ad2e643cb9c1a9af643"),
-    "hebrew_w2v_vectors.npy": (_SITE_BASE + "vectors_full.npy",
+    "hebrew_w2v_vectors.npy": (_SITE_BASE + "hebrew_w2v_vectors.npy",
                                "eb315e22d710cba44c84960abea4f53347d117aa73c08af639c2687c15db0d23"),
 }
 FASTTEXT_URL = "https://dl.fbaipublicfiles.com/fasttext/vectors-wiki/wiki.he.vec"
@@ -115,7 +114,7 @@ def load_site_model(folder: str, session) -> tuple[list[str], np.ndarray]:
     return words, vecs
 
 
-FP_POOL = 30000  # words that get a fingerprint (secrets are almost always among them)
+FP_POOL = 60000  # words that get a fingerprint (the rarest secret so far, #1765, was word 31,404)
 GAME_POOL = 10001  # the game picks its secret from its model's first 10,001 words
 
 
@@ -131,15 +130,15 @@ def fingerprints(vecs: np.ndarray, cache: str, n_pool: int = FP_POOL) -> np.ndar
     For each of the n_pool most common words: the scores of its 1st, 11th and
     999th closest words. These are the three numbers the site shows on its home
     page for today's secret ("closest", "10th closest", "1000th closest"; the
-    site's code takes the 11th and 999th, so we do too). Computed once (about a
-    minute) and saved.
+    site's code takes the 11th and 999th, so we do too). Computed once (a few
+    minutes) and saved.
     """
     n_pool = min(n_pool, len(vecs))
     if os.path.exists(cache):
         F = np.load(cache)
         if F.shape == (n_pool, 3):
             return F
-    print("One-time setup: measuring each common word's closest words (about a minute)")
+    print("One-time setup: measuring each common word's closest words (a few minutes)")
     out = np.empty((n_pool, 3), np.float32)
     VT = np.ascontiguousarray(vecs.T)
     for a in range(0, n_pool, 256):

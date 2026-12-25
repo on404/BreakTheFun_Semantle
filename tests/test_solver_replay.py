@@ -47,13 +47,13 @@ def solve_day(model, answers, e, seed):
 
 
 def test_efficiency_does_not_regress(model, answers):
-    """Average guesses over every archived day, replayed. Today about 6.5; a real regression shows."""
+    """Average guesses over every archived day, replayed. Today about 5; a real regression shows."""
     counts = []
     for k, e in enumerate(days(answers, 50)):
         found, n = solve_day(model, answers, e, seed=k)
         assert found == e["word"]
         counts.append(n)
-    assert sum(counts) / len(counts) <= 8.0, counts
+    assert sum(counts) / len(counts) <= 6.5, counts
     assert max(counts) <= 14, counts
 
 

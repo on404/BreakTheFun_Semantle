@@ -80,13 +80,13 @@ jobs:
             hebrew_w2v_words.txt
             hebrew_w2v_vectors.npy
           key: hebrew-w2v-67855af-v1
-      # the solver's one-time setup for this model (each word's closest words, about a minute to build).
+      # the solver's one-time setup for this model (each word's closest words, a few minutes to build).
       # Its own entry: a cache entry is saved once and never updated, and the model's was saved
       # before this file existed. Saved after the first run that builds it; checks.yml reuses it.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
-          path: hebrew_w2v_fp30000.npy
-          key: hebrew-w2v-fp30000-67855af-v1
+          path: hebrew_w2v_fp60000.npy
+          key: hebrew-w2v-fp60000-67855af-v1
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0 - each day's top-1000 list for the calculator, built once
         with:
@@ -137,7 +137,13 @@ jobs:
       - name: Check the game for changes
         if: always()
         continue-on-error: true
-        run: python watch_game.py || { echo "::warning::The game's page or API changed since the last recorded fingerprint."; exit 1; }
+        run: |
+          code=0; python watch_game.py || code=$?
+          case $code in
+            0) ;;
+            2) echo "::notice::The game's site couldn't be read just now, so nothing was compared." ;;
+            *) echo "::warning::The game's page or API changed since the last recorded fingerprint."; exit 1 ;;
+          esac
 
       # A scheduled run that only finds the word already solved, with nothing new to save,
       # leaves the site as it is. Manual runs, new words and failures always publish.
@@ -165,7 +171,7 @@ jobs:
       - name: Pack the browser extension
         if: always() && steps.pub.outputs.go == 'true'
         run: python build_extension.py _site _site/extension || echo "Extension not packed (no word model this run)"
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5.0.1
         if: always() && steps.pub.outputs.go == 'true'
         with:
           path: _site

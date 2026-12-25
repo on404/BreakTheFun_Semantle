@@ -133,9 +133,10 @@
     let above = 0; for (const [, sc] of DAY.top.values()) if (sc > score) above++;
     return Math.max(1, 999 - above);
   }
-  function showScore(score, rank, fromGame) {
+  function showScore(score, rank, fromGame, word = null) {   // word: a sum's top result
     const win = rank === 1000;
-    $("vsLabel").textContent = t("C3", { n: DAY.puzzle }) + (revealed ? ` (${DAY.word})` : "");
+    $("vsLabel").textContent = (word ? t("C56", { word: "\u2068" + word + "\u2069", n: DAY.puzzle }) : t("C3", { n: DAY.puzzle }))
+      + (revealed ? ` (${DAY.word})` : "");
     $("vsScore").textContent = win ? "100.00" : score.toFixed(2);
     const rk = $("vsRank"); rk.replaceChildren();
     if (win) rk.append(el("span", "win", t("C7")));
@@ -201,22 +202,25 @@
       li.append(w, el("span", "s", s.toFixed(2))); ol.append(li);
     });
     if (DAY) {
+      // as in the site's calculator, one word is scored: the word typed, or for a sum its top result
       const single = terms.length === 1 && terms[0][0] === 1 ? terms[0][1] : null;
-      let score = cosToDay(r), rank, fromGame = false;
-      if (single && DAY.game.has(single)) { [score, rank] = DAY.game.get(single); fromGame = true; if (!rank) rank = rankOf(score, single); }
-      else rank = rankOf(score, single);
-      showScore(score, rank, fromGame);
-      if (record) addTry(terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s < 0 ? "−" : "") + w).join(""), score, rank);
+      const word = single || W[top[0][0]];
+      const game = word !== DAY.word && DAY.game.has(word) ? DAY.game.get(word) : null;
+      const score = word === DAY.word ? 100 : game ? game[0] : DAY.top.has(word) ? DAY.top.get(word)[1] : cosToDay(norm(vec(IDX.get(word))));
+      const rank = game && game[1] ? game[1] : rankOf(score, word);
+      showScore(score, rank, !!game, single ? null : word);
+      const pretty = terms.map(([s, w], k) => (k ? (s > 0 ? " + " : " − ") : s < 0 ? "−" : "") + w).join("");
+      if (record) addTry(single ? pretty : `${pretty} ≈ ${word}`, score, rank);
     }
     const link = SITE + "calc.html#" + encodeURIComponent(text);
     $("fullLink").href = link; $("siteLink").href = link;
   }
   const go = (record = true) => { if (W) calculate($("expr").value, record); };
   $("form").onsubmit = (e) => { e.preventDefault(); go(); };
-  $("incl").onchange = go;
+  $("incl").onchange = () => go();
   $("revealBtn").onclick = () => { if (!DAY) return; revealed = !revealed; $("revealBtn").textContent = revealed ? t("C6") : t("C5"); go(); };
 
-  ["מלך - גבר + אישה", "חתול - מיאו + נביחה", "חורף - גשם + שמש"].forEach((x) => {
+  ["כלב", "שוקולד", "מלך - גבר + אישה"].forEach((x) => {
     const b = el("button", "chip ghost", x); b.type = "button"; b.lang = "he";
     b.onclick = () => { $("expr").value = x; go(); }; $("chips").append(b);
   });
@@ -261,7 +265,7 @@
     return (text || "").slice(0, 300).trim();
   }
   loadModel().then(setupDays).then(startText).then((text) => {
-    $("expr").value = text || "מלך - גבר + אישה";
+    $("expr").value = text || "מלך";
     go(Boolean(text));                        // the opening example is not one of your tries
     $("expr").focus(); $("expr").select();
   }).catch(() => { $("results").replaceChildren(el("li", "loading", t("C20"))); });

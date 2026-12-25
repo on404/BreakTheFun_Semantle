@@ -44,3 +44,22 @@ def test_only_the_needed_permissions():
     m = B.manifest_for("chromium")
     assert set(m["permissions"]) == {"contextMenus", "storage"}
     assert m["host_permissions"] == ["https://on404.github.io/BreakTheFun_Semantle/*"]
+
+
+def test_every_workflow_restores_the_same_saved_model():
+    """GitHub only finds a saved copy when the file list matches the one it was saved with."""
+    import yaml
+    seen = {}
+    for name in ("daily", "checks", "extension"):
+        wf = yaml.safe_load(open(os.path.join(ROOT, ".github", "workflows", f"{name}.yml"), encoding="utf-8"))
+        for job in wf["jobs"].values():
+            for step in job["steps"]:
+                w = step.get("with") or {}
+                if str(w.get("key", "")).startswith("hebrew-w2v"):
+                    seen.setdefault(w["key"], set()).add(w["path"].strip())
+    assert len(seen) == 2 and all(len(paths) == 1 for paths in seen.values()), seen
+
+
+def test_the_popup_opens_on_one_word():
+    js = open(os.path.join(EXT, "popup.js"), encoding="utf-8").read()
+    assert '$("expr").value = text || "מלך";' in js

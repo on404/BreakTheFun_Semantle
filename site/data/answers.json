@@ -85,23 +85,6 @@
    ]
   ],
   "model_error": 2.06,
-  "clues": [
-   {
-    "kind": "definition",
-    "he": "תפס בעל חיים, ומנע את חרותו.",
-    "src": "https://he.wiktionary.org/wiki/%D7%A6%D7%93"
-   },
-   {
-    "kind": "definition",
-    "he": "תקף חית בר והרגה.",
-    "src": "https://he.wiktionary.org/wiki/%D7%A6%D7%93"
-   },
-   {
-    "kind": "wiki",
-    "he": "___ שלישי הוא גורם המעורב בקשר המתקיים בין שני ___.",
-    "src": "https://he.wikipedia.org/wiki/%D7%A6%D7%93_%D7%A9%D7%9C%D7%99%D7%A9%D7%99"
-   }
-  ],
   "confirmed": true
  },
  {
@@ -138,18 +121,6 @@
    ]
   ],
   "model_error": 1.17,
-  "clues": [
-   {
-    "kind": "description",
-    "he": "פסיעה לתוך מישור הקיר היוצרת מראה מדורג",
-    "src": "https://he.wikipedia.org/wiki/%D7%A0%D7%A1%D7%99%D7%92%D7%94_(%D7%90%D7%93%D7%A8%D7%99%D7%9B%D7%9C%D7%95%D7%AA)"
-   },
-   {
-    "kind": "wiki",
-    "he": "___ היא פסיעה לתוך מישור הקיר היוצרת מראה מדורג.",
-    "src": "https://he.wikipedia.org/wiki/%D7%A0%D7%A1%D7%99%D7%92%D7%94_(%D7%90%D7%93%D7%A8%D7%99%D7%9B%D7%9C%D7%95%D7%AA)"
-   }
-  ],
   "confirmed": true
  },
  {
@@ -347,8 +318,6 @@
    ]
   ],
   "model_error": null,
-  "clues": [],
-  "clue_tries": 4,
   "confirmed": true
  },
  {
@@ -803,8 +772,6 @@
    ]
   ],
   "model_error": 2.31,
-  "clues": [],
-  "clue_tries": 4,
   "confirmed": true
  },
  {
@@ -1168,24 +1135,7 @@
    ]
   ],
   "model_error": 1.68,
-  "confirmed": true,
-  "clues": [
-   {
-    "kind": "pos",
-    "he": "שם-עצם, זכר",
-    "src": "https://he.wiktionary.org/wiki/%D7%91%D7%98%D7%9F"
-   },
-   {
-    "kind": "description",
-    "he": "החלק האמצעי הקדמי בגוף, מתחת לחזה ומעל לאגן",
-    "src": "https://he.wikipedia.org/wiki/%D7%91%D7%98%D7%9F"
-   },
-   {
-    "kind": "wiki",
-    "he": "___ היא אזור בגופם של בעלי חיים, הנמצא בין הסרעפת, שמהווה הגבול העליון של ___, לבין עצמות האגן בחלקה התחתון.",
-    "src": "https://he.wikipedia.org/wiki/%D7%91%D7%98%D7%9F"
-   }
-  ]
+  "confirmed": true
  },
  {
   "date": "2026-12-06",
@@ -1402,34 +1352,7 @@
    ]
   ],
   "model_error": 2.56,
-  "confirmed": true,
-  "clues": [
-   {
-    "kind": "pos",
-    "he": "שם־עצם, זכר",
-    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
-   },
-   {
-    "kind": "description",
-    "he": "צבע",
-    "src": "https://he.wikipedia.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
-   },
-   {
-    "kind": "definition",
-    "he": "שיח קוצני או מטפס ממשפחת ___.",
-    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
-   },
-   {
-    "kind": "definition",
-    "he": "שם פרטי לנקבה",
-    "src": "https://he.wiktionary.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
-   },
-   {
-    "kind": "wiki",
-    "he": "___ הוא הכינוי לצבע המתקבל מערבוב של הצבעים אדום ולבן ולעיתים מתואר גם כגוון בהיר של אדום.",
-    "src": "https://he.wikipedia.org/wiki/%D7%95%D7%A8%D7%95%D7%93"
-   }
-  ]
+  "confirmed": true
  },
  {
   "date": "2026-12-01",
@@ -1495,9 +1418,7 @@
    ]
   ],
   "model_error": 2.88,
-  "confirmed": true,
-  "clues": [],
-  "clue_tries": 4
+  "confirmed": true
  },
  {
   "date": "2026-11-30",
