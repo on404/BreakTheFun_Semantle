@@ -1,5 +1,57 @@
 [
  {
+  "date": "2026-12-25",
+  "puzzle": 1769,
+  "word": "ממלכה",
+  "guesses": 2,
+  "solved_at": "2026-12-25T00:03:49Z",
+  "hints": {
+   "closest1": 87.82,
+   "closest10": 63.89,
+   "closest1000": 50.59
+  },
+  "path": [
+   [
+    "נהפך",
+    22.35,
+    -1
+   ],
+   [
+    "ממלכה",
+    100.0,
+    1000
+   ]
+  ],
+  "model_error": null,
+  "clues": [
+   {
+    "kind": "pos",
+    "he": "שם־עצם, נקבה",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%9E%D7%9C%D7%9B%D7%94"
+   },
+   {
+    "kind": "description",
+    "he": "מונרכיה שראש המדינה בה הוא מלך המגיע משושלת מלוכה מסוימת",
+    "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%9E%D7%9C%D7%9B%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "תחום שלטון־המלך, מדינה.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%9E%D7%9C%D7%9B%D7%94"
+   },
+   {
+    "kind": "definition",
+    "he": "מערכת כללית בחלוקה המדעית, למשל: ___ הדומם, ___ החי ___ הצומח.",
+    "src": "https://he.wiktionary.org/wiki/%D7%9E%D7%9E%D7%9C%D7%9B%D7%94"
+   },
+   {
+    "kind": "wiki",
+    "he": "___ היא מונרכיה שראש המדינה בה הוא מלך שמגיע משושלת מלוכה מסוימת.",
+    "src": "https://he.wikipedia.org/wiki/%D7%9E%D7%9E%D7%9C%D7%9B%D7%94"
+   }
+  ]
+ },
+ {
   "date": "2026-12-24",
   "puzzle": 1768,
   "word": "צד",
@@ -49,7 +101,8 @@
     "he": "___ שלישי הוא גורם המעורב בקשר המתקיים בין שני ___.",
     "src": "https://he.wikipedia.org/wiki/%D7%A6%D7%93_%D7%A9%D7%9C%D7%99%D7%A9%D7%99"
    }
-  ]
+  ],
+  "confirmed": true
  },
  {
   "date": "2026-12-23",
