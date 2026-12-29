@@ -339,7 +339,7 @@ HINT_DAYS = 2   # the light archive keeps written hints for the newest days only
 def light_archive(records: list) -> list:
     """The archive without the written hints of older days. The home page shows hints only for
     today (the newest two days cover the hours when Israel's date and the game's differ), the
-    calculator and the extension never show them, and each puzzle page reads the full file."""
+    calculator and the extension never show them, and each puzzle page adds its own (data/clues/)."""
     newest = {e.get("date") for e in sorted(records, key=lambda e: e.get("date", ""), reverse=True)[:HINT_DAYS]}
     return [e if e.get("date") in newest else {k: v for k, v in e.items() if k != "clues"} for e in records]
 
@@ -419,6 +419,11 @@ def main() -> None:
     pages = prerender(args.out, records, status or {}, now)
     with open(os.path.join(args.out, "data", "days.json"), "w", encoding="utf-8") as f:
         json.dump(light_archive(records), f, ensure_ascii=False, separators=(",", ":"))
+    os.makedirs(os.path.join(args.out, "data", "clues"), exist_ok=True)
+    for e in records:                # each puzzle page reads its own day's hints
+        if e.get("puzzle") and e.get("clues"):
+            with open(os.path.join(args.out, "data", "clues", f"{e['puzzle']}.json"), "w", encoding="utf-8") as f:
+                json.dump(e["clues"], f, ensure_ascii=False, separators=(",", ":"))
     newest_day = max((d for _, d in pages), default=now.date().isoformat())
     urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
             (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "llm.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]

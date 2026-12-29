@@ -271,9 +271,10 @@
     box.hidden = false;
   }
 
-  // a puzzle's own page needs that day's written hints: the full archive. Elsewhere the light one
-  // (days.json: hints for the newest days only) is enough
-  Promise.all([loadJSON(document.body.dataset.puzzle ? "data/answers.json" : "data/days.json", null), loadJSON("data/status.json", null)]).then(([data, st]) => {
+  // days.json has written hints for the newest days only; a puzzle's own page adds its day's hints
+  const own = document.body.dataset.puzzle;       // a puzzle's own page (puzzle-1754.html)
+  Promise.all([loadJSON("data/days.json", null), loadJSON("data/status.json", null),
+    own ? loadJSON(`data/clues/${own}.json`, null) : null]).then(([data, st, clues]) => {
     if (!Array.isArray(data)) {      // the data did not load: say so instead of "not cracked yet"
       $("today").classList.remove("hidden"); $("meta").replaceChildren(); $("body").replaceChildren(el("div", "pending tag", t("E1")));
       $("archive").replaceChildren(el("div", "empty", t("E1"))); renderStatus(st); return;
@@ -281,8 +282,8 @@
     const list = Array.isArray(data) ? data.slice().sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
     // the game's day: by its own puzzle date, which may lag Israel's date by a couple of hours
     const now = new Set([todayUTC(), dateIn(IL)]);
-    const own = document.body.dataset.puzzle;       // a puzzle's own page (puzzle-1754.html)
     const today = own ? list.find((e) => String(e.puzzle) === own) : list.find((e) => now.has(e.date));
+    if (own && today && clues) today.clues = clues;
     renderToday(today);
     renderArchive(list.filter((e) => e !== today));
     renderStatus(st);

@@ -32,10 +32,10 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 
 ## How the Solver Works
 
-1. **Model baseline:** Both the game and this solver score guesses via `cosine similarity × 100` using 100-dimensional word2vec models trained with the public [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) recipe (Hebrew Wikipedia with split prefixes). Because the two builds differ slightly, real game scores typically vary from our local model by ~2.5 points.
+1. **Model baseline:** Both the game and this solver score guesses via `cosine similarity × 100` using 100-dimensional word2vec models trained with the public [hebrew-w2v](https://github.com/Iddoyadlin/hebrew-w2v) recipe (Hebrew Wikipedia with split prefixes). Because the two builds differ slightly, real game scores typically vary from our local model by ~2.4 points.
 2. **Pre-guess pruning:** Before sending a single guess, the solver reads the three public benchmark scores on the game's home page (the closest, 10th-closest, and 1000th-closest words to the secret) and compares them against every common word's neighborhood, immediately eliminating most of the vocabulary.
 3. **Information-theoretic search:** After each guess, the solver scores every remaining candidate by how well it explains all observed scores (allowing for model variance) and selects the next guess to split the remaining candidates as evenly as possible. If game scores diverge further from the local model than expected, it automatically switches to a slower pattern-matching fallback that compares relative score curves.
-4. **Rate-limit etiquette:** Most puzzles are solved in **2–7 guesses**, sent in bursts strictly within the game's rate limits—never faster. Each run checks the active puzzle number first and exits immediately if the puzzle is already solved.
+4. **Rate-limit etiquette:** Most puzzles are solved in **2–6 guesses**, sent in bursts strictly within the game's rate limits—never faster. Each run checks the active puzzle number first and exits immediately if the puzzle is already solved.
 
 ## Automation & Schedule
 

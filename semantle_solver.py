@@ -123,7 +123,12 @@ class Solver:
     Parameters were tuned on simulated games (see the comments).
     """
     # score matching
-    sigma = 3.0        # minimum score noise, in points (measured: ~2.5)
+    # The noise settings follow the gap measured on the first 33 days (173 guesses): 2.4 points, random
+    # (the same word is off by -5 one day and +4 another, so there is nothing to correct per word).
+    # The home page's three scores are much closer: 0.6 for their shared offset, 0.8 for their pattern.
+    # Replayed on those days x 2: 4.59 -> 4.09 guesses, on 160 simulated days 4.66 -> 4.03; still
+    # better than the old settings when the simulated gap is 60% larger.
+    sigma = 2.6        # minimum score noise, in points (measured: 2.4)
     sig_mult = 1.2     # noise estimate = this x the 3 best-fitting words' error
     nu = 4.0           # Student-t tail weight
     switch_sigma = 6.0 # above this noise, switch to pattern matching
@@ -137,15 +142,13 @@ class Solver:
     # The game usually draws its secret from the first 10,001 words of its list, but not always
     # (its setup script can draw from the whole list, and the admin can type any word: #1757 was word
     # 21,178, #1760 word 11,947). So the penalty grows in steps: light just past the pool, heavier for
-    # rare words. 4 of the first 29 secrets were outside the pool. Replayed on those 29 days x 4: -1.5 up
-    # to word 25,000 and -4.5 after, with home-page fingerprints for 60,000 words instead of 30,000, takes
-    # 5 on #1765 (word 31,404; it took 10) and 5.01 on average (was 5.18), the same on usual days.
-    pool_size, pool_bonus, pool_near_size, pool_near, pool_outside = 10001, 0.0, 25000, -1.5, -4.5
+    # rare words. 7 of the first 33 secrets were outside the pool, all of them since #1757.
+    pool_size, pool_bonus, pool_near_size, pool_near, pool_outside = 10001, 0.0, 25000, -1.0, -4.0
     pool_past = -12.0  # past answers: the game never reuses a secret
     n_seeds = 0        # fixed opening guesses (0: openers are chosen like any probe)
     K_open = 3000      # likely secrets considered for the first few guesses
-    fp_shape_sigma = 1.2   # home-page hints: how closely their pattern must match (points)
-    fp_offset_sigma = 4.0  # ... and how much a shared offset is tolerated
+    fp_shape_sigma = 1.0   # home-page hints: how closely their pattern must match (points)
+    fp_offset_sigma = 0.8  # ... and how much a shared offset is tolerated
     rare_pen = 1.5     # words without a fingerprint (rare words) start slightly behind
     force_pattern = False  # True for models known to be far from the game's (fastText)
     # pattern matching

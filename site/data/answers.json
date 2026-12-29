@@ -273,7 +273,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.07,
   "clues": [
    {
     "kind": "pos",
@@ -598,7 +598,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.36,
   "confirmed": true,
   "clues": [
    {
@@ -709,7 +709,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.35,
   "clues": [
    {
     "kind": "pos",
@@ -883,7 +883,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.91,
   "clues": [
    {
     "kind": "description",
@@ -936,7 +936,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.11,
   "clues": [
    {
     "kind": "pos",
@@ -1107,7 +1107,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.25,
   "clues": [
    {
     "kind": "pos",
@@ -1155,7 +1155,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 1.27,
   "clues": [
    {
     "kind": "pos",
@@ -1303,7 +1303,7 @@
     1000
    ]
   ],
-  "model_error": null,
+  "model_error": 2.03,
   "confirmed": true,
   "clues": [
    {

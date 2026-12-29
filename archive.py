@@ -14,10 +14,10 @@ import numpy as np
 # --------------------------------------------------------------------------- #
 def model_error(vecs, idx, answer: str, known: dict) -> Optional[float]:
     """Typical gap (points) between the game's scores and our model's, for the stats page.
-    If this jumps one day, the game has probably changed its model."""
+    A day solved in few guesses gives a rougher number. If this jumps one day, the game has probably changed its model."""
     a = idx.get(answer)
     pts = [(s, idx[w]) for w, (s, r) in known.items() if w in idx and w != answer and s is not None]
-    if a is None or len(pts) < 3:
+    if a is None or not pts:
         return None
     diff = np.array([s - 100.0 * float(vecs[i] @ vecs[a]) for s, i in pts])
     return round(float(np.sqrt(np.mean(diff ** 2))), 2)

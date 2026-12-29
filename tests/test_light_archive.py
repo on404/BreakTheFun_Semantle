@@ -19,3 +19,16 @@ def test_only_the_newest_days_keep_hints():
             assert {k: v for k, v in full.items() if k != "clues"} == lite   # everything else kept
     s = lambda x: len(json.dumps(x, ensure_ascii=False, separators=(",", ":")))
     assert s(light) < s(records)
+
+
+def test_a_puzzle_page_reads_its_own_hints_only():
+    page = open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8").read()
+    assert "data/clues/${own}.json" in page and "data/answers.json" not in page
+
+
+def test_the_model_warning_needs_more_than_two_scores():
+    import check_data
+    usual = [{"model_error": 2.3, "guesses": 6}] * 6
+    assert check_data.warnings([{"model_error": 5.4, "guesses": 2}] + usual) == []
+    assert check_data.warnings([{"model_error": 14.0, "guesses": 2}] + usual)
+    assert check_data.warnings([{"model_error": 5.4, "guesses": 7}] + usual)

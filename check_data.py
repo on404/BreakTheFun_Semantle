@@ -79,7 +79,10 @@ def check(records) -> list[str]:
 def warnings(records: list) -> list[str]:
     """Not errors, but worth a look: the newest day's gap between the game's scores and our model
     jumping well above the recent norm usually means the game switched to a different model."""
-    gaps = [e["model_error"] for e in records if isinstance(e, dict) and isinstance(e.get("model_error"), (int, float))]
+    days = [e for e in records if isinstance(e, dict) and isinstance(e.get("model_error"), (int, float))]
+    if days and (days[0].get("guesses") or 99) <= 3:        # one or two scores: only a huge gap means anything
+        return [f"model gap {days[0]['model_error']:.2f} on the newest day: the game may have changed its model"] if days[0]["model_error"] > 10 else []
+    gaps = [e["model_error"] for e in days if (e.get("guesses") or 99) > 3]
     if len(gaps) < 4:
         return []
     newest, recent = gaps[0], sorted(gaps[1:8])
