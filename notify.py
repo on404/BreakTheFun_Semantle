@@ -19,6 +19,7 @@ import urllib.request
 from html import escape
 
 SITE_URL = "https://on404.github.io/BreakTheFun_Semantle/"
+CHANNEL = "BreakTheFun_Semantle"      # the public channel the website links to
 API = os.environ.get("TELEGRAM_API", "https://api.telegram.org")
 
 
@@ -47,11 +48,15 @@ def main(status_path: str, answers_path: str) -> None:
                                    "disable_notification": "true"}).encode()   # silent: it is the middle of the night
     try:
         with urllib.request.urlopen(f"{API}/bot{token}/sendMessage", data=data, timeout=20) as r:
-            ok = json.load(r).get("ok")
+            reply = json.load(r)
+            ok = reply.get("ok")
     except urllib.error.HTTPError as e:         # Telegram's own reason, e.g. "chat not found"
         print(f"::warning::Telegram refused the message: {e.code} {e.read().decode('utf-8', 'replace')[:200]}")
         return
     print("Posted to Telegram." if ok else "Telegram refused the message.")
+    if ok:
+        same = ((reply.get("result") or {}).get("chat") or {}).get("username", "").lower() == CHANNEL.lower()
+        print("It is the channel the website links to." if same else "::warning::The website links to another Telegram channel than the one posted to.")
 
 
 if __name__ == "__main__":
