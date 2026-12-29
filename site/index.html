@@ -154,15 +154,40 @@
   }
 
   // ---- share: spoiler-free ------------------------------------------------
-  async function share(entry) {
+  async function share(entry, result = null) {
     // the puzzle's own page: the home page shows another puzzle tomorrow
     const url = new URL(entry.puzzle != null ? `puzzle-${entry.puzzle}.html` : "./", location.href).href;
-    const text = t("SH1", { n: entry.puzzle, g: entry.guesses ?? "?" });
+    const text = result || t("SH1", { n: entry.puzzle, g: entry.guesses ?? "?" });
     try {
       if (navigator.share) { await navigator.share({ title: t("SH2", { n: entry.puzzle }), text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url);
       toast(t("H36"));
     } catch (e) { if (e && e.name !== "AbortError") toast(t("H37")); }
+  }
+
+  // ---- you against the solver: how many guesses did it take you? ------------
+  function renderDuel(entry, body) {
+    const g = entry.guesses, p = entry.puzzle;
+    if (!g || p == null) return;
+    const box = el("form", "duel"), label = el("label", null, t("V1")), row = el("div", "duelrow"), num = el("input"), go = el("button", "ghost", t("V2"));
+    const out = el("p", "duelout"); out.setAttribute("role", "status");
+    num.type = "number"; num.id = "mine"; num.min = 1; num.max = 9999; num.inputMode = "numeric"; label.htmlFor = "mine";
+    const show = (n) => {
+      out.replaceChildren(el("span", null, t(n < g ? "V3" : n === g ? "V4" : "V5", { n, g })));
+      const s = el("button", null, t("V6")); s.type = "button";
+      s.onclick = () => share(entry, t(n < g ? "V7" : "V8", { p, n, g }));
+      out.append(s);
+    };
+    box.onsubmit = (ev) => {
+      ev.preventDefault();
+      const n = Number(num.value);
+      if (!Number.isInteger(n) || n < 1 || n > 9999) { out.textContent = t("V9"); return; }
+      store.set("mine-" + p, n); show(n);
+    };
+    box.noValidate = true;
+    row.append(num, go); box.append(label, row, out); body.append(box);
+    const before = Number(store.get("mine-" + p));
+    if (before) { num.value = before; show(before); }
   }
 
   function renderToday(entry) {
@@ -228,6 +253,7 @@
     stats.append(stat(t("H19"), entry.guesses ?? "–"), stat(t("H20"), h.closest1 ?? "–"),
                  stat(t("H21"), h.closest1000 ?? "–"));
     body.append(stats);
+    renderDuel(entry, body);
   }
 
   function renderPath(entry) {

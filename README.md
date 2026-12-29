@@ -55,6 +55,7 @@ Every night, a scheduled job cracks the daily Hebrew Semantle puzzle and publish
 | `import_guesses.py` | Adds days the nightly run missed from your local solver logs (`python import_guesses.py semantle_guesses_*.json`) |
 | `watch_game.py` | Detects structural changes in the game's page and scripts |
 | `notify.py` | Optional Telegram notification sender |
+| `share_cards.py` | Draws the picture shown when a puzzle link is shared |
 | `extension/`, `build_extension.py` | Browser extension source and packaging script for each browser |
 | `site/` | Frontend files: `index.html`, `calc.html` with `calc.js` and `calc.css`, `explain.js`, `stats.html`, `llm.html` with `llm.js` and `llm.css`, and `i18n.js` (Hebrew/English strings, split per language when built) |
 | `.github/workflows/daily.yml` | Nightly solve-and-deploy workflow |

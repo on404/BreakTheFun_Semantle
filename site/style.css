@@ -243,3 +243,12 @@ svg { direction: ltr; }
 /* a puzzle's own page: its facts, and the puzzles around it */
 .fact { margin-top: 22px; }
 .near { margin-top: 12px; }
+
+/* you against the solver */
+.duel { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); text-align: center; }
+.duel label { display: block; font-weight: 700; margin-bottom: 10px; }
+.duelrow { display: flex; justify-content: center; gap: 10px; }
+.duel input { width: 104px; font: 700 18px var(--sans); text-align: center; padding: 8px 10px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+.duel input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.duelout { margin: 14px 0 0; }
+.duelout span { display: block; margin-bottom: 12px; }

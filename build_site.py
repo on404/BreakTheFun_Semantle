@@ -453,6 +453,12 @@ def main() -> None:
     if not args.no_calc_model:
         build_calc_model(args.out, solved, top_cache=args.top_cache)
     pages = prerender(args.out, records, status or {}, now)
+    import share_cards
+    for n in share_cards.make(args.out, records):        # the picture shown when this puzzle's link is shared
+        path = os.path.join(args.out, f"puzzle-{n}.html")
+        if os.path.exists(path):
+            page = open(path, encoding="utf-8").read()
+            open(path, "w", encoding="utf-8").write(page.replace("/icons/og-card.png", f"/icons/day/{n}.png"))
     with open(os.path.join(args.out, "data", "days.json"), "w", encoding="utf-8") as f:
         json.dump(light_archive(records), f, ensure_ascii=False, separators=(",", ":"))
     os.makedirs(os.path.join(args.out, "data", "clues"), exist_ok=True)
