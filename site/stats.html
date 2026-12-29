@@ -14,7 +14,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0f1012">
+<meta name="theme-color" content="#1d1524">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
@@ -81,6 +81,23 @@
         <tr><td data-i18n="S40">160 simulated days</td><td class="mono">4.66</td><td class="mono"><b>4.03</b></td></tr>
       </tbody>
     </table>
+    <h3 class="deep" data-i18n="S41">In depth</h3>
+    <details><summary data-i18n="S42">Where does the gap come from?</summary><p data-i18n="S43">The game and the solver use the same kind of model, word2vec, trained on Hebrew Wikipedia. But every training starts from random numbers, so two trainings never come out identical. When the game gives a word 40, ours may give it 38 or 43. We checked 173 guesses from 33 days: the typical difference is 2.4 points.</p></details>
+    <details><summary data-i18n="S44">How does the solver choose a guess?</summary><p data-i18n="S45">After every score it goes over more than 236,000 words and asks about each one: if this were the secret word, how well would it fit the scores we got? That gives every word a chance. If one word has a chance of at least 35%, the solver guesses it. If not, it picks the word whose score would best separate the remaining candidates.</p></details>
+    <details><summary data-i18n="S46">What exactly did we tune?</summary><p data-i18n="S47">The solver has to know how much error to expect. If it expects too much, it ignores good clues. If it expects too little, it rules out the right word because of a normal difference. So we set it by what was measured:</p>
+      <table>
+        <thead><tr><th scope="col" data-i18n="S48">Setting</th><th scope="col" data-i18n="S37">Before</th><th scope="col" data-i18n="S38">After</th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="S49">Expected error in a guess's score (points)</td><td class="mono">3.0</td><td class="mono"><b>2.6</b></td></tr>
+          <tr><td data-i18n="S50">Expected shift in the home page scores (points)</td><td class="mono">4.0</td><td class="mono"><b>0.8</b></td></tr>
+          <tr><td data-i18n="S51">Less common word, up to place 25,000: times less likely</td><td class="mono">4.5</td><td class="mono"><b>2.7</b></td></tr>
+          <tr><td data-i18n="S52">Rarer word: times less likely</td><td class="mono">90</td><td class="mono"><b>55</b></td></tr>
+        </tbody>
+      </table></details>
+    <details><summary data-i18n="S53">Why did the home page scores help so much?</summary><p data-i18n="S54">The game tells you in advance how close the closest, the 10th and the 1,000th closest words are. Every secret word has its own set of three, like a fingerprint. The solver assumed the set could shift by about 4 points, but in practice it shifts by only 0.6. Before, a word whose set was 2 points away looked almost as good as a perfect match. Now it counts as 10 times less likely, before the first guess is even made.</p></details>
+    <details><summary data-i18n="S55">Why rare words?</summary><p data-i18n="S56">The secret word is usually one of the first 10,001 words in the game's list, but not always: in the last 17 days we checked, it wasn't 7 times. So the solver still prefers common words, but gives up on the rare ones less quickly.</p></details>
+    <details><summary data-i18n="S57">What did we try that didn't work?</summary><p data-i18n="S58">We tried to learn a fixed correction, to close the gap itself. It cut the gap by only 2%, because the errors don't repeat. The word time (זמן), for example, came out 5.4 points too low one day and 3.8 points too high another. So instead of correcting the gap, the solver learns to live with it.</p></details>
+    <details><summary data-i18n="S59">How do we know it isn't luck?</summary><p data-i18n="S60">It's easy to tune settings that fit exactly the days we've already seen. So we also made up 160 days: we picked random words and added errors of the measured size. The new settings won there too, even when we made the errors 60% bigger. The real test is the coming nights, and you can follow them in the chart above.</p></details>
   </div>
 
   <h2 id="daysTitle" data-i18n="S17">All days</h2>
@@ -98,7 +115,7 @@
 <script>
 (function () {
   "use strict";
-  const { $, el, fmtDate, loadJSON, t, LOCALE, applyI18n } = window.BTF;
+  const { $, el, fmtDate, loadJSON, t, LOCALE, applyI18n, growingRows } = window.BTF;
   applyI18n();
   const NS = "http://www.w3.org/2000/svg";
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
@@ -188,21 +205,20 @@
 
     // table view of the same data, in a box that scrolls by itself: the page stays the same length
     // however many days there are. Days are added as the reader gets near the end of the box
-    const STEP = 30, box = $("table"), days = rows.slice().reverse(), year = days.length ? days[0].date.slice(0, 4) : "";   // the year is shown for earlier years only
+    const box = $("table"), days = rows.slice().reverse(), year = days.length ? days[0].date.slice(0, 4) : "";   // the year is shown for earlier years only
     const tbl = el("table"), thead = el("thead"), body = el("tbody"), head = el("tr");
     ["S18", "S19", "S20", "S21", "S22"].forEach((h) => head.append(el("th", null, t(h))));
     head.querySelectorAll("th").forEach((h) => { h.scope = "col"; });
     thead.append(head); tbl.append(thead, body);
-    const more = () => days.splice(0, STEP).forEach((r) => {
+    const row = (r) => {
       const tr = el("tr");
       tr.append(el("td", "day", r.date.slice(0, 4) === year ? short(r.date) : `${short(r.date)} ${r.date.slice(0, 4)}`), el("td", "mono", r.puzzle != null ? "#" + r.puzzle : "–"),
                 el("td", "mono", r.guesses ?? "–"), el("td", "mono", r.model_error != null ? r.model_error.toFixed(2) : "–"),
                 el("td", "mono", r.confirmed === true ? "✓" : r.confirmed === false ? "✗" : "–"));
-      body.append(tr);
-    });
-    more();
-    box.addEventListener("scroll", () => { if (days.length && box.scrollTop + box.clientHeight > box.scrollHeight - 300) more(); }, { passive: true });
+      return tr;
+    };
     box.replaceChildren(rows.length ? tbl : el("div", "empty", t("S16")));
+    growingRows(box, body, days, row);
   });
 })();
 </script>

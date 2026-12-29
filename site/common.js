@@ -88,7 +88,7 @@
   }
   function applyThemeColor() {
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.content = currentTheme() === "light" ? "#f3f5fb" : "#161a2e";
+    if (m) m.content = currentTheme() === "light" ? "#f9f5fb" : "#1d1524";
   }
   document.addEventListener("DOMContentLoaded", () => {
     applyThemeColor();
@@ -159,6 +159,15 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
-  window.BTF = { $, el, IL, todayUTC, dateIn, fmtDate, msToNextRun, store, toast, loadJSON, currentTheme,
+  // fills a scrolling box's table a few rows at a time, adding more as the reader nears the end.
+  // Returns a function that adds rows until the one with the given id is there (for links to a day)
+  function growingRows(box, table, items, row) {
+    const left = items.slice(), more = () => left.splice(0, 30).forEach((x) => table.append(row(x)));
+    more();
+    box.addEventListener("scroll", () => { if (left.length && box.scrollTop + box.clientHeight > box.scrollHeight - 300) more(); }, { passive: true });
+    return (id) => { while (left.length && !document.getElementById(id)) more(); };
+  }
+
+  window.BTF = { growingRows, $, el, IL, todayUTC, dateIn, fmtDate, msToNextRun, store, toast, loadJSON, currentTheme,
                  LANG, LOCALE, t, tn, applyI18n };
 })();

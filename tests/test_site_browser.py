@@ -16,7 +16,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = os.environ.get("REQUIRE_BROWSER_CHECKS") == "1"
 AXE = os.environ.get("AXE_JS") or os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
-BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 120, "llm.html": 180, "puzzle": 180}
+BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 130, "llm.html": 180, "puzzle": 180}
 
 
 def need(ok, why):

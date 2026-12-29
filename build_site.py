@@ -249,7 +249,7 @@ def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr,
         rows.append(f'<tr id="{e.get("puzzle")}"><td>{day}</td><td class="mono">#{e.get("puzzle")}</td>'
                     f'<td class="mono">{e.get("guesses") if e.get("guesses") is not None else "–"}</td><td>{cell}</td></tr>')
     archive = f"<table>{''.join(rows)}</table>" if len(rows) > 1 else f'<div class="empty">{esc(tr("H33"))}</div>'
-    page = re.sub(r'<div id="archive">.*?</div></div>', lambda m: f'<div id="archive">{archive}</div>', page, count=1, flags=re.S)
+    page = re.sub(r'(<div id="archive"[^>]*>).*?</div></div>', lambda m: f'{m.group(1)}{archive}</div>', page, count=1, flags=re.S)
     return page
 
 

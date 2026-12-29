@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0f1012">
+<meta name="theme-color" content="#1d1524">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
@@ -69,8 +69,8 @@
   </section>
 
   <section>
-    <h2 data-i18n="H23">Archive</h2>
-    <div id="archive"><div class="empty" data-i18n="H7">Loading…</div></div>
+    <h2 id="archiveTitle" data-i18n="H23">Archive</h2>
+    <div id="archive" class="days" role="region" aria-labelledby="archiveTitle" tabindex="0"><div class="empty" data-i18n="H7">Loading…</div></div>
   </section>
 
   </main>
@@ -93,7 +93,7 @@
 <script>
 (function () {
   "use strict";
-  const { $, el, fmtDate, dateIn, IL, todayUTC, msToNextRun, store, toast, loadJSON, t, LOCALE, applyI18n } = window.BTF;
+  const { $, el, fmtDate, dateIn, IL, todayUTC, msToNextRun, store, toast, loadJSON, t, LOCALE, applyI18n, growingRows } = window.BTF;
   applyI18n();
 
   function stat(k, v) { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v", v)); return s; }
@@ -229,13 +229,15 @@
     });
   }
 
+  let toDay = () => {};
   function renderArchive(entries) {
     const box = $("archive"); box.replaceChildren();
     if (!entries.length) { box.append(el("div", "empty", t("H33"))); return; }
     const tbl = el("table"), head = el("tr");
     ["H24", "H25", "H26", "H27"].forEach((h) => head.append(el("th", null, t(h))));
     tbl.append(head);
-    entries.forEach((e) => {
+    box.append(tbl);
+    toDay = growingRows(box, tbl, entries, (e) => {
       const tr = el("tr"); tr.id = String(e.puzzle);
       const wc = el("td");
       if (e.word) {
@@ -253,9 +255,8 @@
       } else dc.textContent = fmtDate(e.date);
       tr.append(dc, el("td", "mono", e.puzzle != null ? "#" + e.puzzle : "–"),
                 el("td", "mono", e.guesses ?? "–"), wc);
-      tbl.append(tr);
+      return tr;
     });
-    box.append(tbl);
   }
 
   // ---- what the last run did ----------------------------------------------
@@ -287,7 +288,7 @@
     renderToday(today);
     renderArchive(list.filter((e) => e !== today));
     renderStatus(st);
-    if (location.hash) { const r = document.getElementById(location.hash.slice(1)); if (r) r.scrollIntoView(); }
+    if (location.hash) { toDay(location.hash.slice(1)); const r = document.getElementById(location.hash.slice(1)); if (r) r.scrollIntoView({ block: "center" }); }
   });
 })();
 </script>

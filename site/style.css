@@ -1,28 +1,29 @@
 /* BreakTheFun · Semantle: a friendly word-game look.
-   One typeface (Rubik, made for Hebrew), soft indigo paper, sunny letter tiles. */
+   One typeface (Rubik, made for Hebrew), soft purple paper (the brand purple is #9b5fb7), sunny letter tiles. */
 :root {
-  --bg: #161a2e; --panel: #1f2440; --panel2: #262c4d; --line: #343b63; --ink: #eef0ff; --dim: #a3a8c7;
-  --accent: #6a58ea; --link: #b4a9ff; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #c99a12;
+  --bg: #1d1524; --panel: #281e32; --panel2: #33273f; --line: #493858; --ink: #f5eefa; --dim: #b8a9c5;
+  --accent: #9b5fb7; --fill: #995db5; --link: #d3aee6; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #c99a12;
   --hot: #ff6b5a; --warm: #ffc83d; --cool: #6f9bff; --ok: #3fd69a; --bad: #ff7b7b;
-  --btn-ink: #161a2e; --shadow: 0 18px 40px -22px rgba(0, 0, 0, .6);
+  /* --fill: the brand purple a touch darker, so white text on it is easy enough to read */
+  --btn-ink: #1d1524; --shadow: 0 18px 40px -22px rgba(0, 0, 0, .6);
   --serif: "Rubik", "Segoe UI", system-ui, sans-serif; --sans: var(--serif);
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --r-lg: 22px; --r-md: 14px; --r-sm: 10px;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #f3f5fb; --panel: #ffffff; --panel2: #eceffa; --line: #dde1f0; --ink: #1e2340; --dim: #5e6483;
-  --accent: #5b4bdb; --link: #4a3bc9; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #d9a514;
+  --bg: #f9f5fb; --panel: #ffffff; --panel2: #f2eaf6; --line: #e5d9ec; --ink: #2b1d35; --dim: #6a5b75;
+  --accent: #9b5fb7; --fill: #995db5; --link: #7d4299; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #d9a514;
   --hot: #e2513e; --warm: #c98500; --cool: #2f62e0; --ok: #16935e; --bad: #cc3434;
-  --btn-ink: #ffffff; --shadow: 0 18px 40px -24px rgba(40, 46, 110, .35);
+  --btn-ink: #ffffff; --shadow: 0 18px 40px -24px rgba(84, 46, 104, .35);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f3f5fb; --panel: #ffffff; --panel2: #eceffa; --line: #dde1f0; --ink: #1e2340; --dim: #5e6483;
-    --accent: #5b4bdb; --link: #4a3bc9; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #d9a514;
+    --bg: #f9f5fb; --panel: #ffffff; --panel2: #f2eaf6; --line: #e5d9ec; --ink: #2b1d35; --dim: #6a5b75;
+    --accent: #9b5fb7; --fill: #995db5; --link: #7d4299; --on-accent: #ffffff; --tile: #ffd84d; --tile-ink: #2a2300; --tile-edge: #d9a514;
     --hot: #e2513e; --warm: #c98500; --cool: #2f62e0; --ok: #16935e; --bad: #cc3434;
-    --btn-ink: #ffffff; --shadow: 0 18px 40px -24px rgba(40, 46, 110, .35);
+    --btn-ink: #ffffff; --shadow: 0 18px 40px -24px rgba(84, 46, 104, .35);
     color-scheme: light;
   }
 }
@@ -43,7 +44,7 @@ header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding
           color: var(--dim); font: 400 15px var(--sans); white-space: nowrap; }
 .tabs a svg { width: 18px; height: 18px; flex: none; }
 .tabs a:hover { color: var(--ink); background: var(--panel2); }
-.tabs a[aria-current] { color: var(--on-accent); background: var(--accent); }
+.tabs a[aria-current] { color: var(--on-accent); background: var(--fill); }
 .tools { display: flex; align-items: center; gap: 6px; }
 .tools a, button.icon, button.lang { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 10px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); text-decoration: none;
@@ -95,7 +96,7 @@ h2 { font: 700 22px/1.3 var(--sans); letter-spacing: -.01em; color: var(--ink); 
 .word .sr, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .revealbar { display: flex; justify-content: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
-button { font: 700 15px var(--sans); color: var(--on-accent); background: var(--accent); border: 0; border-radius: 999px;
+button { font: 700 15px var(--sans); color: var(--on-accent); background: var(--fill); border: 0; border-radius: 999px;
          padding: 12px 24px; cursor: pointer; transition: transform .12s, filter .12s; }
 button:hover { filter: brightness(1.08); }
 button:active { transform: scale(.97); }
@@ -207,6 +208,9 @@ footer a { color: var(--ink); }
 td.mono { direction: inherit; unicode-bidi: normal; }
 svg { direction: ltr; }
 #archive, #table, #tries { overflow-x: auto; }
+/* a long list of days scrolls inside its own box, so the page keeps its length */
+.days { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; padding: 0 10px 10px; }
+.days th { position: sticky; top: 0; z-index: 1; background: var(--bg); }
 
 /* ---------- phones: page tabs move to a bar at the bottom, in thumb reach ---------- */
 @media (max-width: 640px) {

@@ -1,7 +1,7 @@
 /* stats page styles (loaded after style.css) */
-:root { --c-guess: #4f7cff; --c-err: #cf8f12; }
-:root[data-theme="light"] { --c-guess: #2f5ce0; --c-err: #b7790a; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --c-guess: #2f5ce0; --c-err: #b7790a; } }
+:root { --c-guess: #9b5fb7; --c-err: #cf8f12; }
+:root[data-theme="light"] { --c-guess: #9b5fb7; --c-err: #b7790a; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --c-guess: #9b5fb7; --c-err: #b7790a; } }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 28px; }
 .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 12px; position: relative; }
 .chart h3 { margin: 0 0 2px; font: 700 16px var(--sans); }
@@ -31,8 +31,11 @@ details table { margin-top: 8px; }
 .how h3 { margin: 24px 0 4px; font: 700 16px var(--sans); }
 .how table { margin-top: 14px; }
 
-/* all days: scrolls inside its own box */
-.days { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; padding: 0 10px 10px; }
-.days thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); }
 .days .day { white-space: nowrap; }
 @media (max-width: 560px) { .days th, .days td { padding-inline: 8px; } }
+.how .deep { margin-top: 26px; }
+.how details { margin: 8px 0 0; background: var(--panel2); border-radius: 12px; padding: 0 16px; }
+.how summary { padding: 12px 0; color: var(--ink); font-size: 16px; font-weight: 700; }
+.how details p { padding-bottom: 14px; }
+.how details table { margin: 0 0 14px; }
+.how details td { background: var(--panel); }
