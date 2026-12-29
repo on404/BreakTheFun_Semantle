@@ -1,15 +1,9 @@
-import json,requests,hints as H
-import semantle_solver as S; S.load_site_model('.',requests.Session())
-j=H.model_judge('.'); d=sorted(json.load(open("site/data/answers.json")),key=lambda e:e["date"]); s=requests.Session()
-for e in d:
-    w=e["word"]; new=H.clues_for(w,s,j(w)); old=e.get("clues") or []
-    a=[(c["kind"],c["he"]) for c in old]; b=[(c["kind"],c["he"]) for c in new]
-    print("PV", e["puzzle"], w, "same" if a==b else "CHANGED")
-    if a!=b:
-        for x in a: 
-            if x not in b: print("PV    -",x)
-        for x in b:
-            if x not in a: print("PV    +",x)
-        print("PV    src", {c["src"].rsplit("/",1)[1][:60] for c in new})
-for w in ("מוכן","נסיגה","לנוע","נטישה","לכתוב","הליכה","מאבק","כתיבה","להתחיל","נגינה"):
-    b=H.base_form(w,s); print("RAW",w,b, round(H.related(" ".join(b.get("defs",[])),w,j(w)),2))
+import re,requests,json
+import game_api as G
+r=requests.get(G.BASE_URL+"/yesterday-top-1000",headers=G.HEADERS,timeout=30)
+print("PV status",r.status_code,len(r.text),r.headers.get("content-type"))
+t=r.text; i=t.find("<table"); print("PV head",json.dumps(t[i:i+900] if i>=0 else t[:1500],ensure_ascii=False))
+rows=re.findall(r"<tr[^>]*>(.*?)</tr>",t,re.S)
+cells=[[re.sub(r"<[^>]+>","",c).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>",x,re.S)] for x in rows]
+print("PV rows",len(cells)); [print("PV",json.dumps(c,ensure_ascii=False)) for c in cells]
+r=requests.get(G.BASE_URL+"/robots.txt",headers=G.HEADERS,timeout=30); print("PV robots",r.status_code,json.dumps(r.text[:300]))

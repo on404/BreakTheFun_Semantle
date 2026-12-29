@@ -1,4 +1,4 @@
-name: Preview hints (temporary)
+name: Preview (temporary)
 on:
   push:
     branches: [save-model]
@@ -7,11 +7,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - run: git clone --depth 1 --branch save-model "https://github.com/${GITHUB_REPOSITORY}.git" .
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
-        with:
-          python-version-file: .python-version
-      - run: pip install -q -r requirements.txt
-      - run: python preview.py
+      - run: pip install -q requests && python preview.py
