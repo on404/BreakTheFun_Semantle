@@ -39,9 +39,10 @@ def main(status_path: str, answers_path: str) -> None:
         entry = next(e for e in json.load(f) if e.get("date") == status.get("date"))
     text = (f"🔓 <b>סמנטעל #{entry['puzzle']}</b> פוצח ב־{entry['guesses']} ניחושים\n"
             f"המילה היומית: <tg-spoiler>{escape(entry['word'])}</tg-spoiler>\n"
-            f"{SITE_URL}")
+            f"רמזים בלי ספוילרים: {SITE_URL}puzzle-{entry['puzzle']}.html")
     data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
-                                   "disable_web_page_preview": "true"}).encode()
+                                   "disable_web_page_preview": "true",
+                                   "disable_notification": "true"}).encode()   # silent: it is the middle of the night
     with urllib.request.urlopen(f"{API}/bot{token}/sendMessage", data=data, timeout=20) as r:
         ok = json.load(r).get("ok")
     print("Posted to Telegram." if ok else "Telegram refused the message.")

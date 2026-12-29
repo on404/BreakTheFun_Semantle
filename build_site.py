@@ -326,6 +326,28 @@ def version_assets(out_dir: str) -> str:
     return cache
 
 
+def inline_css(out_dir: str) -> None:
+    """Put the styles into the pages themselves, so nothing is left to download before a page first
+    shows. (GitHub Pages lets browsers keep a file for 10 minutes only, so separate files save little.)"""
+    import re
+    def css(m):
+        text = open(os.path.join(out_dir, m.group(1)), encoding="utf-8").read()
+        folder = os.path.dirname(m.group(1))
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        text = re.sub(r"\s*\n\s*", "\n", text).strip()
+        return "<style>\n" + (text.replace("url(./", f"url({folder}/") if folder else text) + "\n</style>"
+    for name in os.listdir(out_dir):
+        if name.endswith(".html") and not name.startswith("google"):
+            path = os.path.join(out_dir, name)
+            page = open(path, encoding="utf-8").read()
+            page = re.sub(r'<link rel="stylesheet" href="([^":?]+\.css)">', css, page)
+            open(path, "w", encoding="utf-8").write(page)
+    sw = os.path.join(out_dir, "sw.js")
+    if os.path.exists(sw):                # the offline copy doesn't need the separate files either
+        js = open(sw, encoding="utf-8").read()
+        open(sw, "w", encoding="utf-8").write(re.sub(r'"[\w/]+\.css",\s*', "", js))
+
+
 def add_csp(out_dir: str) -> None:
     """A Content-Security-Policy for each page: only this site's own scripts run, plus the page's
     own inline scripts by their exact hash, so injected script could not run. (GitHub Pages can't
@@ -442,11 +464,16 @@ def main() -> None:
     urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
             (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "llm.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]
     urls += [(f"{SITE_URL}puzzle-{n}.html", d, "never") for n, d in sorted(pages, key=lambda x: x[1], reverse=True)]
-    with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for loc, mod, freq in urls:      # lastmod only where it is a real date (a wrong one is worse than none)
-            f.write(f"  <url><loc>{loc}</loc>" + (f"<lastmod>{mod}</lastmod>" if mod else "") + f"<changefreq>{freq}</changefreq></url>\n")
-        f.write("</urlset>\n")
+    # lastmod only where it is a real date (a wrong one is worse than none)
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + "".join(f"  <url><loc>{loc}</loc>" + (f"<lastmod>{mod}</lastmod>" if mod else "") + f"<changefreq>{freq}</changefreq></url>\n"
+                         for loc, mod, freq in urls) + "</urlset>\n")
+    # twice: Search Console kept answering "could not be read" for a valid sitemap.xml, and a new name
+    # makes Google fetch it afresh
+    for name in ("sitemap.xml", "pages-sitemap.xml"):
+        with open(os.path.join(args.out, name), "w", encoding="utf-8") as f:
+            f.write(sitemap)
+    inline_css(args.out)
     print("Offline cache:", version_assets(args.out))
     add_csp(args.out)
     open(os.path.join(args.out, ".nojekyll"), "w").close()

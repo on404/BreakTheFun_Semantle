@@ -154,7 +154,8 @@
 
   // ---- share: spoiler-free ------------------------------------------------
   async function share(entry) {
-    const url = location.origin + location.pathname;
+    // the puzzle's own page: the home page shows another puzzle tomorrow
+    const url = new URL(entry.puzzle != null ? `puzzle-${entry.puzzle}.html` : "./", location.href).href;
     const text = t("SH1", { n: entry.puzzle, g: entry.guesses ?? "?" });
     try {
       if (navigator.share) { await navigator.share({ title: t("SH2", { n: entry.puzzle }), text, url }); return; }

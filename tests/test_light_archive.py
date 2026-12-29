@@ -56,3 +56,14 @@ def test_puzzle_pages_link_to_their_neighbours():
     page = build_site.puzzle_page(base, e, tr, str, [2, 5, 6])
     assert 'href="puzzle-2.html"' in page and 'href="puzzle-6.html"' in page and 'data-g="4"' in page and "סודי" not in page
     assert "puzzle-" not in build_site.puzzle_page(base, e, tr, str, [5]).split("</section>")[1]
+
+
+def test_styles_are_inside_the_pages(tmp_path):
+    (tmp_path / "fonts").mkdir()
+    (tmp_path / "fonts" / "fonts.css").write_text("/* c */\n@font-face { src: url(./a.woff2); }", encoding="utf-8")
+    (tmp_path / "sw.js").write_text('const SHELL = ["./", "fonts/fonts.css", "common.js"];', encoding="utf-8")
+    (tmp_path / "a.html").write_text('<head><link rel="stylesheet" href="fonts/fonts.css"></head>', encoding="utf-8")
+    build_site.inline_css(str(tmp_path))
+    page = (tmp_path / "a.html").read_text(encoding="utf-8")
+    assert "stylesheet" not in page and "url(fonts/a.woff2)" in page and "/* c */" not in page
+    assert (tmp_path / "sw.js").read_text(encoding="utf-8") == 'const SHELL = ["./", "common.js"];'
