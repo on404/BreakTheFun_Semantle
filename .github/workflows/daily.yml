@@ -8,7 +8,12 @@ on:
     - cron: "1,11,21,31,41,51 0-2 * * *"   # 00:01-02:51 UTC (02:01-04:51 Israel in winter)
     - cron: "13 5 * * *"                   # last backup, 05:13 UTC
     # Every run checks the puzzle number first and exits straight away if it's already solved.
-  workflow_dispatch: {}    # "Run workflow" button in the Actions tab
+  workflow_dispatch:       # "Run workflow" button in the Actions tab
+    inputs:
+      announce:
+        description: "Post today's word to Telegram again, even if it was already solved"
+        type: boolean
+        default: false
   repository_dispatch:     # an outside scheduler can start a run too, in case GitHub's schedule slips
     types: [crack]
 
@@ -163,6 +168,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ANNOUNCE_AGAIN: ${{ inputs.announce }}
         run: python notify.py status.json site/data/answers.json || true
 
       - name: Build the website

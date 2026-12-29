@@ -13,6 +13,7 @@ Without them this does nothing.
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from html import escape
@@ -32,7 +33,8 @@ def main(status_path: str, answers_path: str) -> None:
     except (OSError, ValueError):
         print("No status file; skipping.")
         return
-    if status.get("outcome") != "solved":
+    again = os.environ.get("ANNOUNCE_AGAIN") == "true" and status.get("outcome") == "already_solved"   # asked for by hand
+    if status.get("outcome") != "solved" and not again:
         print(f"Nothing new to announce ({status.get('outcome')}).")
         return
     with open(answers_path, encoding="utf-8") as f:
@@ -43,8 +45,12 @@ def main(status_path: str, answers_path: str) -> None:
     data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
                                    "disable_web_page_preview": "true",
                                    "disable_notification": "true"}).encode()   # silent: it is the middle of the night
-    with urllib.request.urlopen(f"{API}/bot{token}/sendMessage", data=data, timeout=20) as r:
-        ok = json.load(r).get("ok")
+    try:
+        with urllib.request.urlopen(f"{API}/bot{token}/sendMessage", data=data, timeout=20) as r:
+            ok = json.load(r).get("ok")
+    except urllib.error.HTTPError as e:         # Telegram's own reason, e.g. "chat not found"
+        print(f"::warning::Telegram refused the message: {e.code} {e.read().decode('utf-8', 'replace')[:200]}")
+        return
     print("Posted to Telegram." if ok else "Telegram refused the message.")
 
 
