@@ -203,7 +203,7 @@ def puzzle_page(base: str, e: dict, tr, esc) -> str:
     p = re.sub(r'<p class="intro" data-i18n="P2">[^<]*</p>',
                lambda m: f'<p class="intro" data-i18n="P7" data-n="{n}" data-date="{iso}">{esc(tr("P7", n=n, date=he))}</p>', p, count=1)
     p = re.sub(r'(<p class="intro nojs"[^>]*>)[^<]*(</p>)', lambda m: m.group(1) + f"חידה #{n} ({he}). הפעילו JavaScript כדי לראות רמזים ואת המילה." + m.group(2), p, count=1)
-    p = re.sub(r'\n  <section class="faq".*?</section>\n', "", p, count=1, flags=re.S)      # the questions are the home page's own
+    p = re.sub(r'\n  <details class="faq">.*?</details>\n', "", p, count=1, flags=re.S)      # the questions are the home page's own
     p = p.replace('<a href="./" aria-current="page">', '<a href="./">', 1)
     return p
 

@@ -234,6 +234,8 @@ svg { direction: ltr; }
 @media (max-width: 380px) { .brand span { display: none; } .stats { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* home page: common questions */
+/* home page: common questions, one closed line until opened */
+.faq { margin-top: 28px; }
+.faq summary { font-size: 14px; color: var(--dim); }
 .faq h3 { margin: 20px 0 2px; font: 700 17px/1.5 var(--sans); }
 .faq p { margin: 0; max-width: 66ch; color: var(--dim); }
