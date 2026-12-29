@@ -23,3 +23,16 @@ details table { margin-top: 8px; }
 .stat.skel span:first-child { height: 13px; width: 60%; }
 .stat.skel span:last-child { height: 26px; width: 40%; margin-top: 8px; }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } }
+
+/* how the solver is improved */
+.how { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px 22px; }
+.how p { margin: 0; max-width: 66ch; }
+.how ol { margin: 12px 0 0; padding-inline-start: 24px; display: grid; gap: 8px; max-width: 66ch; }
+.how h3 { margin: 24px 0 4px; font: 700 16px var(--sans); }
+.how table { margin-top: 14px; }
+
+/* all days: scrolls inside its own box */
+.days { max-height: 460px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; padding: 0 10px 10px; }
+.days thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+.days .day { white-space: nowrap; }
+@media (max-width: 560px) { .days th, .days td { padding-inline: 8px; } }

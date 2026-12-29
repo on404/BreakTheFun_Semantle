@@ -63,8 +63,28 @@
     </section>
   </div>
 
-  <h2 data-i18n="S17">All days</h2>
-  <div id="table" aria-busy="true"><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div></div>
+  <h2 data-i18n="S24">How we improve the solver</h2>
+  <div class="how">
+    <p data-i18n="S25">The solver doesn't improve by itself. Every upgrade goes through four steps:</p>
+    <ol>
+      <li><b data-i18n="S26">Record.</b> <span data-i18n="S27">Every night, all the guesses and the scores the game returned are saved.</span></li>
+      <li><b data-i18n="S28">Measure.</b> <span data-i18n="S29">Each score is compared with what our model predicted. The gap is about 2.4 points, and it's random: the same word can come out too high one day and too low another.</span></li>
+      <li><b data-i18n="S30">Replay.</b> <span data-i18n="S31">New settings are tried on every past day, and also on 160 simulated days.</span></li>
+      <li><b data-i18n="S32">Choose.</b> <span data-i18n="S33">Only a setting that saves guesses and passes all the tests goes into the nightly run.</span></li>
+    </ol>
+    <h3 data-i18n="S34">Latest upgrade: December 29, 2026</h3>
+    <p data-i18n="S35">The solver relies more on the three scores the game shows on its home page before the first guess, and is more open to rare words.</p>
+    <table>
+      <thead><tr><th scope="col" data-i18n="S36">Average guesses</th><th scope="col" data-i18n="S37">Before</th><th scope="col" data-i18n="S38">After</th></tr></thead>
+      <tbody>
+        <tr><td data-i18n="S39">33 real days, replayed</td><td class="mono">4.59</td><td class="mono"><b>4.09</b></td></tr>
+        <tr><td data-i18n="S40">160 simulated days</td><td class="mono">4.66</td><td class="mono"><b>4.03</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="daysTitle" data-i18n="S17">All days</h2>
+  <div id="table" class="days" role="region" aria-labelledby="daysTitle" tabindex="0" aria-busy="true"><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div><div class="skelrow" aria-hidden="true"></div></div>
 
   </main>
   <footer>
@@ -166,18 +186,23 @@
     draw();
     document.addEventListener("themechange", draw);
 
-    // table view of the same data
-    const tbl = el("table"), head = el("tr");
+    // table view of the same data, in a box that scrolls by itself: the page stays the same length
+    // however many days there are. Days are added as the reader gets near the end of the box
+    const STEP = 30, box = $("table"), days = rows.slice().reverse(), year = days.length ? days[0].date.slice(0, 4) : "";   // the year is shown for earlier years only
+    const tbl = el("table"), thead = el("thead"), body = el("tbody"), head = el("tr");
     ["S18", "S19", "S20", "S21", "S22"].forEach((h) => head.append(el("th", null, t(h))));
-    tbl.append(head);
-    rows.slice().reverse().forEach((r) => {
+    head.querySelectorAll("th").forEach((h) => { h.scope = "col"; });
+    thead.append(head); tbl.append(thead, body);
+    const more = () => days.splice(0, STEP).forEach((r) => {
       const tr = el("tr");
-      tr.append(el("td", null, fmtDate(r.date)), el("td", "mono", r.puzzle != null ? "#" + r.puzzle : "–"),
+      tr.append(el("td", "day", r.date.slice(0, 4) === year ? short(r.date) : `${short(r.date)} ${r.date.slice(0, 4)}`), el("td", "mono", r.puzzle != null ? "#" + r.puzzle : "–"),
                 el("td", "mono", r.guesses ?? "–"), el("td", "mono", r.model_error != null ? r.model_error.toFixed(2) : "–"),
                 el("td", "mono", r.confirmed === true ? "✓" : r.confirmed === false ? "✗" : "–"));
-      tbl.append(tr);
+      body.append(tr);
     });
-    $("table").replaceChildren(rows.length ? tbl : el("div", "empty", t("S16")));
+    more();
+    box.addEventListener("scroll", () => { if (days.length && box.scrollTop + box.clientHeight > box.scrollHeight - 300) more(); }, { passive: true });
+    box.replaceChildren(rows.length ? tbl : el("div", "empty", t("S16")));
   });
 })();
 </script>

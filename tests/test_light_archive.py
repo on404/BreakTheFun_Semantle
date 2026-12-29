@@ -32,3 +32,10 @@ def test_the_model_warning_needs_more_than_two_scores():
     assert check_data.warnings([{"model_error": 5.4, "guesses": 2}] + usual) == []
     assert check_data.warnings([{"model_error": 14.0, "guesses": 2}] + usual)
     assert check_data.warnings([{"model_error": 5.4, "guesses": 7}] + usual)
+
+
+def test_the_list_of_days_scrolls_in_its_own_box():
+    page = open(os.path.join(ROOT, "site", "stats.html"), encoding="utf-8").read()
+    css = open(os.path.join(ROOT, "site", "stats.css"), encoding="utf-8").read()
+    assert 'id="table" class="days" role="region"' in page and 'tabindex="0"' in page      # reachable by keyboard
+    assert ".days { max-height:" in css and "overflow-y: auto" in css
