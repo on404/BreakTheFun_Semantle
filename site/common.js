@@ -55,7 +55,7 @@
     return out.filter((x) => x !== "");
   }
   function applyI18n(root = document) {
-    const params = (e) => ({ n: e.dataset.n, date: e.dataset.date ? fmtDate(e.dataset.date) : undefined });
+    const params = (e) => ({ n: e.dataset.n, g: e.dataset.g, s: e.dataset.s, date: e.dataset.date ? fmtDate(e.dataset.date) : undefined });
     root.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = t(e.dataset.i18n, params(e)); });
     root.querySelectorAll("[data-i18n-html]").forEach((e) => { e.innerHTML = raw(e.dataset.i18nHtml); });
     root.querySelectorAll("[data-i18n-aria]").forEach((e) => e.setAttribute("aria-label", t(e.dataset.i18nAria)));

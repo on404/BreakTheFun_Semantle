@@ -239,3 +239,7 @@ svg { direction: ltr; }
 .faq summary { font-size: 14px; color: var(--dim); }
 .faq h3 { margin: 20px 0 2px; font: 700 17px/1.5 var(--sans); }
 .faq p { margin: 0; max-width: 66ch; color: var(--dim); }
+
+/* a puzzle's own page: its facts, and the puzzles around it */
+.fact { margin-top: 22px; }
+.near { margin-top: 12px; }

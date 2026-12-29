@@ -47,3 +47,12 @@ def test_search_engines_see_the_words_people_search_for():
     page = open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8").read()
     title = page[page.index("<title>"):page.index("</title>")]
     assert all(w in title for w in ("סמנטעל היום", "רמז", "תשובה", "פתרון"))
+
+
+def test_puzzle_pages_link_to_their_neighbours():
+    base = '<title>x</title><body data-title="T1"><section id="today" class="today hidden"></section>\n'
+    tr = lambda k, **p: k + "".join(f" {v}" for v in p.values())
+    e = {"puzzle": 5, "date": "2026-12-01", "word": "סודי", "guesses": 4}
+    page = build_site.puzzle_page(base, e, tr, str, [2, 5, 6])
+    assert 'href="puzzle-2.html"' in page and 'href="puzzle-6.html"' in page and 'data-g="4"' in page and "סודי" not in page
+    assert "puzzle-" not in build_site.puzzle_page(base, e, tr, str, [5]).split("</section>")[1]

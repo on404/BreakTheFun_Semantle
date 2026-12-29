@@ -170,7 +170,7 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
             page = prerender_home(base, answers, status, now, tr, esc)
             for e in answers:                 # one page per solved puzzle: puzzle-1754.html
                 if e.get("word") and e.get("puzzle") is not None and e.get("date"):
-                    pp = puzzle_page(base, e, tr, esc)
+                    pp = puzzle_page(base, e, tr, esc, sorted(x["puzzle"] for x in answers if x.get("word") and x.get("puzzle") is not None and x.get("date")))
                     pp = prerender_home(pp, answers, status, now, tr, esc, focus=e)
                     open(os.path.join(out_dir, f"puzzle-{e['puzzle']}.html"), "w", encoding="utf-8").write(pp)
                     made.append((e["puzzle"], e["date"]))
@@ -178,7 +178,7 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
     return made
 
 
-def puzzle_page(base: str, e: dict, tr, esc) -> str:
+def puzzle_page(base: str, e: dict, tr, esc, numbers: list = ()) -> str:
     """The home page, made into one puzzle's own page: its number and date in the title, heading,
     description and structured data, so a search for that day's hints finds it. Never the word."""
     n, iso, he = e["puzzle"], e["date"], he_date(e["date"])
@@ -205,6 +205,19 @@ def puzzle_page(base: str, e: dict, tr, esc) -> str:
     p = re.sub(r'(<p class="intro nojs"[^>]*>)[^<]*(</p>)', lambda m: m.group(1) + f"חידה #{n} ({he}). הפעילו JavaScript כדי לראות רמזים ואת המילה." + m.group(2), p, count=1)
     p = re.sub(r'\n  <details class="faq">.*?</details>\n', "", p, count=1, flags=re.S)      # the questions are the home page's own
     p = p.replace('<a href="./" aria-current="page">', '<a href="./">', 1)
+    # the day's own facts, and links to the puzzles around it (never the word)
+    g, s = e.get("guesses"), (e.get("hints") or {}).get("closest1")
+    fact = ""
+    if g:
+        key = "P8" if s else "P9"
+        vals = {"n": n, "g": g, **({"s": f"{s:.2f}"} if s else {})}
+        fact = (f'  <p class="intro fact" data-i18n="{key}" ' + " ".join(f'data-{k}="{v}"' for k, v in vals.items())
+                + f'>{esc(tr(key, **vals))}</p>\n')
+    link = lambda to, key: f'<a href="puzzle-{to}.html" data-i18n="{key}" data-n="{to}">{esc(tr(key, n=to))}</a>'
+    before, after = max((x for x in numbers if x < n), default=None), min((x for x in numbers if x > n), default=None)
+    links = ([link(before, "P10")] if before else []) + ([link(after, "P11")] if after else []) + [f'<a href="./" data-i18n="P12">{esc(tr("P12"))}</a>']
+    near = f'  <nav class="flinks near" aria-label="{esc(tr("P13"))}" data-i18n-aria="P13">{"".join(links)}</nav>\n'
+    p = re.sub(r'(<section id="today".*?</section>\n)', lambda m: m.group(1) + fact + near, p, count=1, flags=re.S)
     return p
 
 
