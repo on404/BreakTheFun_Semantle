@@ -67,3 +67,10 @@ def test_styles_are_inside_the_pages(tmp_path):
     page = (tmp_path / "a.html").read_text(encoding="utf-8")
     assert "stylesheet" not in page and "url(fonts/a.woff2)" in page and "/* c */" not in page
     assert (tmp_path / "sw.js").read_text(encoding="utf-8") == 'const SHELL = ["./", "common.js"];'
+
+
+def test_every_page_links_to_the_channel_the_posts_go_to():
+    import notify
+    for name in ("index", "calc", "stats", "llm", "privacy"):
+        page = open(os.path.join(ROOT, "site", f"{name}.html"), encoding="utf-8").read()
+        assert f'href="https://t.me/{notify.CHANNEL}"' in page, name
