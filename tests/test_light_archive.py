@@ -41,3 +41,9 @@ def test_the_list_of_days_scrolls_in_its_own_box():
     home = open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8").read()
     assert 'id="archive" class="days" role="region"' in home
     assert ".days { max-height:" in css and "overflow-y: auto" in css
+
+
+def test_search_engines_see_the_words_people_search_for():
+    page = open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8").read()
+    title = page[page.index("<title>"):page.index("</title>")]
+    assert all(w in title for w in ("סמנטעל היום", "רמז", "תשובה", "פתרון"))

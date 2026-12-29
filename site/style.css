@@ -233,3 +233,7 @@ svg { direction: ltr; }
 }
 @media (max-width: 380px) { .brand span { display: none; } .stats { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* home page: common questions */
+.faq h3 { margin: 20px 0 2px; font: 700 17px/1.5 var(--sans); }
+.faq p { margin: 0; max-width: 66ch; color: var(--dim); }
