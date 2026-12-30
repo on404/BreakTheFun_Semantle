@@ -120,3 +120,42 @@ def test_pages_work_and_stay_light(results):
 
 def test_pages_are_accessible(results):
     assert not results[1], "\n".join(results[1])
+
+
+def test_the_calculator_bar_empties_for_the_next_word(site):
+    """Enter (or the button) empties the bar and keeps the result, also while the model is still loading."""
+    from playwright.async_api import async_playwright
+    url, _ = site
+
+    async def main():
+        async with async_playwright() as p:
+            b = await p.chromium.launch()
+            pg = await (await b.new_context(service_workers="block")).new_page()
+            errors, gate = [], asyncio.Event()
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            async def hold(route):
+                await gate.wait()
+                await route.continue_()
+            await pg.route("**/model/vecs.bin*", hold)
+            await pg.goto(url + "calc.html")
+            bar, msg = pg.locator("#expr"), pg.locator("#msg")
+            await bar.fill("כלב")
+            await bar.press("Enter")
+            assert await bar.input_value() == ""
+            await bar.type("חת")                                   # typing the next word when the model arrives
+            gate.set()
+            await pg.wait_for_selector("#loadBar", state="detached", timeout=60000)
+            assert await bar.input_value() == "חת" and "כלב" in await msg.inner_text()
+            await bar.type("ול")
+            await bar.press("Enter")
+            assert await bar.input_value() == "" and "חתול" in await msg.inner_text()
+            assert await pg.evaluate("document.activeElement.id") == "expr"
+            await pg.click("#incl")                                 # these redo the same word, not the empty bar
+            await pg.click("#revealBtn")
+            assert "חתול" in await msg.inner_text() and await pg.locator("#results li.typed").count() == 1
+            await bar.fill("כלבבבב")
+            await pg.click("#form button")
+            assert await bar.input_value() == "" and "כלבבבב" in await msg.inner_text()
+            await b.close()
+            return errors
+    assert asyncio.run(main()) == []

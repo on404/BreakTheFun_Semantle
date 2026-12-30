@@ -103,8 +103,9 @@
     if (W) return;
     EARLY = { puzzle: e.puzzle, word: e.word, top: topMap(list), game: gameMap(e) };
     const asked = earlyText || fromHash();
-    if (asked) { $("expr").value = asked; early(asked); }
+    if (asked) { fill(asked); early(asked); }
   });
+  const fill = (text) => { if (!earlyText && !$("expr").value) $("expr").value = text; };   // never over what the visitor is typing or has sent
   function early(text) {
     earlyText = text;
     const terms = parse(text), w = terms.length === 1 && terms[0][0] > 0 ? terms[0][1] : null, E = EARLY;
@@ -190,7 +191,7 @@
     top.forEach(([i, s], k) => {
       const li = el("li", typed.has(i) ? "typed" : null); const w = el("span", "w", W[i]); w.lang = "he"; w.title = "Calculate from this word";
       w.style.setProperty("--pct", Math.max(0, Math.min(100, s)) + "%");
-      w.onclick = () => { $("expr").value = W[i]; go(); };
+      w.onclick = () => show(W[i]);
       li.append(el("span", "n", k + 1), w, el("span", "s", s.toFixed(2))); ol.append(li);
     });
     msg.dir = terms.length > 1 || window.BTF.LANG === "he" ? "rtl" : "ltr";
@@ -558,10 +559,13 @@
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) auto = false;
 
   // ---------- UI ----------
-  const go = () => { if (W) calculate($("expr").value); else early($("expr").value); };
-  $("form").onsubmit = (e) => { e.preventDefault(); go(); };
-  $("incl").onchange = go;
-  EXAMPLES.forEach((x) => { const b = el("button", "chip", x); b.type = "button"; b.lang = "he"; b.onclick = () => { $("expr").value = x; go(); }; $("chips").append(b); });
+  let last = "";                          // what the results on the page are for
+  const ask = (text) => { last = text; if (W) calculate(text); else early(text); };
+  const again = () => ask(last);
+  const show = (text) => { $("expr").value = text; ask(text); };
+  $("form").onsubmit = (e) => { e.preventDefault(); const text = $("expr").value; $("expr").value = ""; ask(text); };   // empty and ready for the next word
+  $("incl").onchange = again;
+  EXAMPLES.forEach((x) => { const b = el("button", "chip", x); b.type = "button"; b.lang = "he"; b.onclick = () => show(x); $("chips").append(b); });
   $("cmpForm").onsubmit = (e) => {
     e.preventDefault(); if (!W) return;
     // one word in each box
@@ -586,7 +590,7 @@
     if (!DAY) return;
     revealed = !revealed;
     $("revealBtn").textContent = revealed ? t("C6") : t("C5");
-    go();
+    again();
   };
   async function setupDays() {
     const days = newestFirst(await answersP).filter((e) => IDX.has(e.word));
@@ -594,7 +598,7 @@
     days.forEach((e) => { const o = el("option", null, `#${e.puzzle} · ${window.BTF.fmtDate(e.date)}`); o.value = e.puzzle; sel.append(o); });
     const pick = todayOf(days);
     if (pick) sel.value = pick.puzzle;
-    sel.onchange = async () => { await loadDay(days.find((e) => String(e.puzzle) === sel.value)); go(); };
+    sel.onchange = async () => { await loadDay(days.find((e) => String(e.puzzle) === sel.value)); again(); };
     await loadDay(pick);
   }
 
@@ -602,12 +606,12 @@
   const fromHash = () => { try { return decodeURIComponent(location.hash.slice(1)).slice(0, 300); } catch (e) { return ""; } };
   window.addEventListener("hashchange", () => {   // back/forward and shared links
     const t = fromHash();
-    if (W && t && t !== $("expr").value) { $("expr").value = t; go(); }
+    if (W && t && t !== last) show(t);
   });
 
   loadModel().then(setupDays).then(() => {
     const start = earlyText || fromHash() || FIRST_WORD;   // what was asked while the model loaded, if anything
-    $("expr").value = start; setAxes(AX_PRESETS[0]); go(); kick(); startGames();
+    fill(start); setAxes(AX_PRESETS[0]); ask(start); kick(); startGames();
     $("results").removeAttribute("aria-busy"); $("loadNote").textContent = ""; $("loadBar").remove();
     if ($("explain").classList.contains("pending")) { $("explain").hidden = $("explainH").hidden = true; }   // no day to explain against
   }).catch(() => {
