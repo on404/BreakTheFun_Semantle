@@ -257,3 +257,10 @@ svg { direction: ltr; }
 html:not(.js) .revealbar, html:not(.js) .hints > button, html:not(.js) .hints .dots { display: none; }
 .hints details { margin-top: 8px; }
 .hints details p { margin: 4px 0 0; }
+
+/* opening words, and the month pages */
+.openers { list-style: none; margin: 14px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.openers a { display: block; padding: 9px 18px; border-radius: 14px; background: var(--panel2); color: var(--ink); font-weight: 700; text-decoration: none; }
+.days.month { max-height: none; margin-top: 18px; }
+.near > span { color: var(--dim); font-weight: 400; }
+.prose p + p { margin-top: 10px; }

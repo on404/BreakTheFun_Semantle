@@ -93,3 +93,13 @@ def test_the_home_page_questions_are_also_structured_data():
     assert len(data) == 1
     q = json.loads(data[0])["mainEntity"][0]
     assert q["name"] == T["Q1"] and q["acceptedAnswer"]["text"] == T["Q2"]
+
+
+def test_month_pages_list_their_puzzles_and_never_the_word(tmp_path):
+    shell = '<title>x</title><body data-auto data-title="T4"><main>old</main>'
+    days = [{"puzzle": 7, "date": "2027-01-01", "word": "סודי", "guesses": 3}, {"puzzle": 6, "date": "2026-12-31", "word": "כמוס", "guesses": 4},
+            {"puzzle": 5, "date": "2026-12-30", "word": "חסוי", "guesses": 2}]
+    build_site.month_pages(str(tmp_path), shell, days, lambda k, **p: k + "".join(f" {v}" for v in p.values()), str)
+    dec = (tmp_path / "month-2026-12.html").read_text(encoding="utf-8")
+    assert "puzzle-6.html" in dec and "puzzle-5.html" in dec and "puzzle-7.html" not in dec and "month-2027-01.html" in dec
+    assert "דצמבר 2026" in dec and 'data-g="3.0"' in dec and not any(w in dec for w in ("סודי", "כמוס", "חסוי"))

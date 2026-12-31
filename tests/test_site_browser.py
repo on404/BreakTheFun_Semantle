@@ -16,7 +16,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = os.environ.get("REQUIRE_BROWSER_CHECKS") == "1"
 AXE = os.environ.get("AXE_JS") or os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
-BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 130, "llm.html": 180, "puzzle": 180}
+BUDGET_KB = {"": 180, "calc.html": 300, "stats.html": 180, "privacy.html": 130, "opening-words.html": 145, "month": 145, "llm.html": 180, "puzzle": 180}
 
 
 def need(ok, why):
@@ -47,7 +47,7 @@ def site(tmp_path_factory):
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     newest = max(glob.glob(os.path.join(out, "puzzle-*.html")), key=lambda p: int(re.search(r"(\d+)", os.path.basename(p)).group(1)))
-    yield f"http://127.0.0.1:{srv.server_address[1]}/", ["", "calc.html", "stats.html", "llm.html", "privacy.html", os.path.basename(newest)]
+    yield f"http://127.0.0.1:{srv.server_address[1]}/", ["", "calc.html", "stats.html", "llm.html", "privacy.html", "opening-words.html", os.path.basename(sorted(glob.glob(os.path.join(out, "month-*.html")))[-1]), os.path.basename(newest)]
     srv.shutdown()
 
 
@@ -104,7 +104,7 @@ def results(site):
                         axe_found += [f"{where}: {x}" for x in axe]
                         if theme == "light":
                             kb = sum(n for u, n in got if "/model/vecs" not in u and "/model/words" not in u) / 1024
-                            cap = BUDGET_KB["puzzle" if page.startswith("puzzle") else page]
+                            cap = BUDGET_KB["puzzle" if page.startswith("puzzle") else "month" if page.startswith("month") else page]
                             if kb > cap:
                                 found.append(f"{where}: {kb:.0f} KB on a first visit, budget {cap} KB")
                             found += [f"{where}: loaded {u.split('/')[-1].split('?')[0]}" for u, _ in got if "-rest.woff2" in u]

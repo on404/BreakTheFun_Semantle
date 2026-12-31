@@ -147,7 +147,7 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
     T = he_texts(out_dir)
     made = []
     tr = lambda k, **p: re.sub(r"\{(\w+)\}", lambda m: str(p.get(m.group(1), m.group(0))), T.get(k, k))
-    for name in ("index.html", "calc.html", "stats.html", "llm.html", "privacy.html"):
+    for name in ("index.html", "calc.html", "stats.html", "llm.html", "privacy.html", "opening-words.html"):
         path = os.path.join(out_dir, name)
         page = open(path, encoding="utf-8").read()
         # text of elements marked data-i18n="KEY" (only plain-text elements)
@@ -165,7 +165,10 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
         page = re.sub(r"<[^>]*data-i18n-(?:aria|title|ph)=[^>]*>", attrs, page)
         page = page.replace('<button class="lang" id="langBtn" type="button">EN</button>',
                             f'<button class="lang" id="langBtn" type="button" lang="en">{esc(T.get("LANG", "English"))}</button>')
+        if name == "privacy.html":
+            month_pages(out_dir, page, answers, tr, esc)
         if name == "index.html":
+            page = page.replace('data-i18n-aria="D0"></nav>', f'data-i18n-aria="D0">{month_links(answers, tr, esc)}</nav>', 1) if months(answers) else page
             base = page
             page = add_faq(prerender_home(base, answers, status, now, tr, esc), T)
             for e in answers:                 # one page per solved puzzle: puzzle-1754.html
@@ -216,9 +219,59 @@ def puzzle_page(base: str, e: dict, tr, esc, numbers: list = ()) -> str:
     link = lambda to, key: f'<a href="puzzle-{to}.html" data-i18n="{key}" data-n="{to}">{esc(tr(key, n=to))}</a>'
     before, after = max((x for x in numbers if x < n), default=None), min((x for x in numbers if x > n), default=None)
     links = ([link(before, "P10")] if before else []) + ([link(after, "P11")] if after else []) + [f'<a href="./" data-i18n="P12">{esc(tr("P12"))}</a>']
+    week = sorted((x for x in numbers if x not in (n, before, after) and abs(x - n) <= 6), key=lambda x: (abs(x - n), -x))[:4]
+    same = lambda to: f'<a href="puzzle-{to}.html" data-i18n="P15" data-n="{to}">{esc(tr("P15", n=to))}</a>'
     near = f'  <nav class="flinks near" aria-label="{esc(tr("P13"))}" data-i18n-aria="P13">{"".join(links)}</nav>\n'
+    if week:
+        near += (f'  <nav class="flinks near" aria-label="{esc(tr("P14"))}" data-i18n-aria="P14"><span data-i18n="P14">{esc(tr("P14"))}</span>'
+                 + "".join(same(x) for x in sorted(week, reverse=True)) + "</nav>\n")
     p = re.sub(r'(<section id="today".*?</section>\n)', lambda m: m.group(1) + fact + near, p, count=1, flags=re.S)
     return p
+
+
+FULL_MONTHS = "ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר".split()
+
+
+def months(answers: list) -> dict:
+    """The solved puzzles of each month, newest first: {"2026-12": [entries]}."""
+    out = {}
+    for e in sorted((e for e in answers if e.get("word") and e.get("puzzle") is not None and e.get("date")), key=lambda e: e["date"], reverse=True):
+        out.setdefault(e["date"][:7], []).append(e)
+    return out
+
+
+def he_month(ym: str) -> str:
+    return f"{FULL_MONTHS[int(ym[5:]) - 1]} {ym[:4]}"
+
+
+def month_links(answers: list, tr, esc, skip: str = "") -> str:
+    return "".join(f'<a href="month-{ym}.html" data-i18n="D2" data-month="{ym}">{esc(tr("D2", m=he_month(ym)))}</a>' for ym in months(answers) if ym != skip)
+
+
+def month_pages(out_dir: str, shell: str, answers: list, tr, esc) -> None:
+    """One page per month (month-2026-12.html) listing its puzzles, in the shell of a plain page. Never the word."""
+    for ym, days in months(answers).items():
+        he, url = he_month(ym), f"{SITE_URL}month-{ym}.html"
+        g = [e["guesses"] for e in days if e.get("guesses")]
+        vals = {"n": len(days), "g": f"{sum(g) / len(g):.1f}" if g else "–"}
+        title = tr("T7", m=he)
+        desc = f"פתרונות סמנטעל של {he}: {len(days)} חידות לפי תאריך, עם רמזים הדרגתיים לכל חידה ותשובה מוסתרת, וכמה ניחושים לקח לבוט לפתור כל אחת."
+        rows = "".join(
+            f'<tr><td><a href="puzzle-{e["puzzle"]}.html" data-i18n="D5" data-date="{e["date"]}">{he_date(e["date"])}</a></td><td class="mono">#{e["puzzle"]}</td>'
+            f'<td class="mono">{e.get("guesses") or "–"}</td><td class="mono">{"%.2f" % s if (s := (e.get("hints") or {}).get("closest1")) else "–"}</td></tr>' for e in days)
+        head = "".join(f'<th data-i18n="{k}">{esc(tr(k))}</th>' for k in ("H24", "H25", "H26", "D4"))
+        more = month_links(answers, tr, esc, skip=ym)
+        data = " ".join(f'data-{k}="{v}"' for k, v in vals.items())
+        main = (f'<main>\n  <h1 class="he" data-i18n="D2" data-month="{ym}">{esc(tr("D2", m=he))}</h1>\n'
+                f'  <p class="intro" data-i18n="D3" data-month="{ym}" {data}>{esc(tr("D3", m=he, **vals))}</p>\n'
+                f'  <div class="days month"><table><tr>{head}</tr>{rows}</table></div>\n'
+                f'  <nav class="flinks near" aria-label="{esc(tr("D6"))}" data-i18n-aria="D6"><a href="./" data-i18n="P12">{esc(tr("P12"))}</a>{more}</nav>\n  </main>')
+        p = re.sub(r"<main>.*?</main>", lambda m: main, shell, count=1, flags=re.S)
+        p = re.sub(r"<title>.*?</title>", lambda m: f"<title>{esc(title)}</title>", p, count=1)
+        p = re.sub(r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*', lambda m: m.group(1) + esc(desc), p)
+        p = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + esc(title), p, count=1)
+        p = p.replace(SITE_URL + "privacy.html", url).replace('data-title="T4"', f'data-title="T7" data-month="{ym}"', 1)
+        open(os.path.join(out_dir, f"month-{ym}.html"), "w", encoding="utf-8").write(p)
 
 
 def static_hints(e: dict, tr, esc) -> str:
@@ -484,9 +537,13 @@ def main() -> None:
             with open(os.path.join(args.out, "data", "clues", f"{e['puzzle']}.json"), "w", encoding="utf-8") as f:
                 json.dump(e["clues"], f, ensure_ascii=False, separators=(",", ":"))
     newest_day = max((d for _, d in pages), default=now.date().isoformat())
-    urls = [(SITE_URL, newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily"),
-            (SITE_URL + "calc.html", None, "monthly"), (SITE_URL + "llm.html", None, "monthly"), (SITE_URL + "privacy.html", None, "yearly")]
+    by_month = [(f"{SITE_URL}month-{ym}.html", days[0]["date"], "daily" if i == 0 else "never") for i, (ym, days) in enumerate(months(records).items())]
+    # the home page changes the moment the word is solved, so it says exactly when. The nightly notice
+    # to Bing and Yandex sends the first seven addresses, so what changes daily comes first.
+    home_time = latest.get("solved_at") if latest.get("date") == newest_day else None
+    urls = [(SITE_URL, home_time or newest_day, "daily"), (SITE_URL + "stats.html", newest_day, "daily")] + by_month[:1]
     urls += [(f"{SITE_URL}puzzle-{n}.html", d, "never") for n, d in sorted(pages, key=lambda x: x[1], reverse=True)]
+    urls += by_month[1:] + [(SITE_URL + n, None, f) for n, f in (("calc.html", "monthly"), ("opening-words.html", "monthly"), ("llm.html", "monthly"), ("privacy.html", "yearly"))]
     # lastmod only where it is a real date (a wrong one is worse than none)
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + "".join(f"  <url><loc>{loc}</loc>" + (f"<lastmod>{mod}</lastmod>" if mod else "") + f"<changefreq>{freq}</changefreq></url>\n"

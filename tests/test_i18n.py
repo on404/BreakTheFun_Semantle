@@ -38,7 +38,7 @@ def test_same_placeholders_and_tags(key):
 
 def used_keys():
     keys = set()
-    for name in ("index.html", "calc.html", "calc.js", "stats.html", "privacy.html", "llm.html", "llm.js", "common.js", "explain.js"):
+    for name in ("index.html", "calc.html", "calc.js", "stats.html", "privacy.html", "opening-words.html", "llm.html", "llm.js", "common.js", "explain.js"):
         s = open(os.path.join(SITE, name), encoding="utf-8").read()
         keys |= set(re.findall(r'data-i18n(?:-html|-aria|-title|-ph)?="(\w+)"', s))
         keys |= set(re.findall(r'\bt\("([A-Z][A-Za-z_0-9]*)"', s))
@@ -53,3 +53,11 @@ def used_keys():
 def test_every_text_the_pages_use_exists():
     missing = sorted(k for k in used_keys() if k not in HE and not k.endswith("_"))   # "CL_" + kind is built
     assert missing == []
+
+
+def test_no_text_key_is_defined_twice():
+    s = open(os.path.join(ROOT, "site", "i18n.js"), encoding="utf-8").read()
+    cut = s.index("en: {")
+    for part in (s[:cut], s[cut:]):
+        keys = re.findall(r"(?:^ {4}|, )([A-Z][A-Za-z_0-9]*): [\"']", part, re.M)
+        assert not {k for k in keys if keys.count(k) > 1}
