@@ -167,7 +167,7 @@ def prerender(out_dir: str, answers: list, status: dict, now: dt.datetime) -> li
                             f'<button class="lang" id="langBtn" type="button" lang="en">{esc(T.get("LANG", "English"))}</button>')
         if name == "index.html":
             base = page
-            page = prerender_home(base, answers, status, now, tr, esc)
+            page = add_faq(prerender_home(base, answers, status, now, tr, esc), T)
             for e in answers:                 # one page per solved puzzle: puzzle-1754.html
                 if e.get("word") and e.get("puzzle") is not None and e.get("date"):
                     pp = puzzle_page(base, e, tr, esc, sorted(x["puzzle"] for x in answers if x.get("word") and x.get("puzzle") is not None and x.get("date")))
@@ -186,7 +186,7 @@ def puzzle_page(base: str, e: dict, tr, esc, numbers: list = ()) -> str:
     title = tr("T5", n=n, date=he)
     p = re.sub(r"<title>.*?</title>", lambda m: f"<title>{esc(title)}</title>", base, count=1)
     desc = (f"רמזים הדרגתיים לחידת סמנטעל #{n} ({he}), מהעדין לחושפני, והתשובה מוסתרת עד שתלחצו. "
-            f"הפתרון לסמנטעל מ־{int(iso[8:])}.{int(iso[5:7])}.{iso[:4]}.")
+            f"הפתרון לסמנטעל מ־{int(iso[8:])}.{int(iso[5:7])}.{iso[:4]}, בלי ספוילרים.")
     p = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{esc(desc)}">', p, count=1)
     p = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">', p, count=1)
     p = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{url}">', p, count=1)
@@ -197,12 +197,12 @@ def puzzle_page(base: str, e: dict, tr, esc, numbers: list = ()) -> str:
         {"@type": "ListItem", "position": 2, "name": f"סמנטעל #{n}", "item": url}]}
     p = re.sub(r'<script type="application/ld\+json">.*?</script>',
                lambda m: '<script type="application/ld+json">' + json.dumps(crumbs, ensure_ascii=False) + "</script>", p, count=1, flags=re.S)
-    p = p.replace('<body data-title="T1">', f'<body data-title="T5" data-n="{n}" data-date="{iso}" data-puzzle="{n}">', 1)
+    p = re.sub(r'<body data-title="T1"[^>]*>', f'<body data-title="T5" data-n="{n}" data-date="{iso}" data-puzzle="{n}">', p, count=1)
     p = re.sub(r'<h1 class="he" data-i18n="P1">[^<]*</h1>',
                f'<h1 class="he" data-i18n="P6" data-n="{n}">{esc(tr("P6", n=n))}</h1>', p, count=1)
     p = re.sub(r'<p class="intro" data-i18n="P2">[^<]*</p>',
                lambda m: f'<p class="intro" data-i18n="P7" data-n="{n}" data-date="{iso}">{esc(tr("P7", n=n, date=he))}</p>', p, count=1)
-    p = re.sub(r'(<p class="intro nojs"[^>]*>)[^<]*(</p>)', lambda m: m.group(1) + f"חידה #{n} ({he}). הפעילו JavaScript כדי לראות רמזים ואת המילה." + m.group(2), p, count=1)
+    p = re.sub(r'(<p class="intro nojs"[^>]*>)[^<]*(</p>)', lambda m: m.group(1) + f"חידה #{n} ({he}). הרמזים כאן למטה. כדי לחשוף את המילה, הפעילו JavaScript." + m.group(2), p, count=1)
     p = re.sub(r'\n  <details class="faq">.*?</details>\n', "", p, count=1, flags=re.S)      # the questions are the home page's own
     p = p.replace('<a href="./" aria-current="page">', '<a href="./">', 1)
     # the day's own facts, and links to the puzzles around it (never the word)
@@ -219,6 +219,22 @@ def puzzle_page(base: str, e: dict, tr, esc, numbers: list = ()) -> str:
     near = f'  <nav class="flinks near" aria-label="{esc(tr("P13"))}" data-i18n-aria="P13">{"".join(links)}</nav>\n'
     p = re.sub(r'(<section id="today".*?</section>\n)', lambda m: m.group(1) + fact + near, p, count=1, flags=re.S)
     return p
+
+
+def static_hints(e: dict, tr, esc) -> str:
+    """The same hints the page's script shows, each closed until opened: for visitors (and search
+    engines) without JavaScript. Never the word, nor the source links, whose addresses contain it."""
+    steps = [(tr("CL_" + c["kind"]), c["he"]) for c in e.get("clues") or []] + [(tr("H17"), str(len(e["word"]))), (tr("H18"), e["word"][0])]
+    return "".join(f'<details class="nojs"><summary>{esc(label)}</summary><p>{esc(value)}</p></details>' for label, value in steps)
+
+
+def add_faq(page: str, T: dict) -> str:
+    """The home page's visible questions and answers, also as FAQPage data (word for word the same)."""
+    pairs = re.findall(r'<h3 data-i18n="(\w+)">.*?</h3>\s*<p data-i18n="(\w+)">', page)
+    faq = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "he", "mainEntity": [
+        {"@type": "Question", "name": T[q], "acceptedAnswer": {"@type": "Answer", "text": T[a]}} for q, a in pairs if q in T and a in T]}
+    data = json.dumps(faq, ensure_ascii=False).replace("<", "\\u003c")
+    return page.replace("</head>", f'<script type="application/ld+json">{data}</script>\n</head>', 1) if faq["mainEntity"] else page
 
 
 def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr, esc, focus: dict = None) -> str:
@@ -244,8 +260,8 @@ def prerender_home(page: str, answers: list, status: dict, now: dt.datetime, tr,
         tiles = "".join(f'<span class="tile" style="--i:{i}" aria-hidden="true"><span class="front"></span><span class="back">?</span></span>' for i in range(4))
         body = (f'<div class="word" lang="he"><div class="tiles-row" style="--n:4">{tiles}</div><span class="sr">{esc(tr("U1"))}</span></div>'
                 f'<div class="revealbar"><button class="ghost">{esc(tr("H10"))}</button><button class="ghost">{esc(tr("H12"))}</button></div>'
-                f'<div class="hints"><div class="hinthead"><b>{esc(tr("U2"))}</b><div class="dots" aria-hidden="true">{"<i></i>" * n}</div></div>'
-                f'<ol class="hintlist"></ol><button>{esc(tr("H13", n=n))}</button></div>')
+                f'<div class="hints" data-nosnippet><div class="hinthead"><b>{esc(tr("U2"))}</b><div class="dots" aria-hidden="true">{"<i></i>" * n}</div></div>'
+                f'<ol class="hintlist"></ol><button>{esc(tr("H13", n=n))}</button>{static_hints(today, tr, esc)}</div>')
     else:
         meta = f'<span>{he_date(il)}</span>'
         body = f'<div class="pending"><div class="tag">{esc(tr("H34"))}</div><div class="big">--:--:--</div></div>'
@@ -423,6 +439,7 @@ def main() -> None:
                 html = f.read()
             html = (html.replace("{{PUZZLE}}", str(latest.get("puzzle") or "?"))
                         .replace("{{DATE}}", latest.get("date", "-"))
+                        .replace("{{DAY}}", ".".join(str(int(x)) for x in reversed(latest["date"].split("-"))) if latest.get("date") else "-")
                         .replace("{{UPDATED}}", now.strftime("%Y-%m-%dT%H:%M:%SZ")))
             with open(path, "w", encoding="utf-8") as f:
                 f.write(html)

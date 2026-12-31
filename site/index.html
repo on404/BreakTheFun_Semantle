@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סמנטעל היום: רמז, תשובה ופתרון למילה היומית · BreakTheFun</title>
+<title>סמנטעל היום: תשובה, רמזים ופתרון לחידה #{{PUZZLE}} | BreakTheFun</title>
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-<meta name="description" content="תקועים בסמנטעל היום? רמזים מהעדין לחושפני, והתשובה למילה היומית מוסתרת עד שתלחצו. מתעדכן אוטומטית בכל לילה. חידה #{{PUZZLE}}.">
+<meta name="description" content="תקועים בסמנטעל היום? רמזים מהעדין לחושפני לחידה #{{PUZZLE}} ({{DAY}}), והתשובה למילה היומית מוסתרת עד שתלחצו. הפתרון החדש מתעדכן אוטומטית בכל לילה.">
 <link rel="canonical" href="https://on404.github.io/BreakTheFun_Semantle/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://on404.github.io/BreakTheFun_Semantle/">
-<meta property="og:title" content="סמנטעל היום: רמז, תשובה ופתרון למילה היומית">
-<meta property="og:description" content="תקועים בסמנטעל היום? רמזים מהעדין לחושפני, והתשובה למילה היומית מוסתרת עד שתלחצו. מתעדכן אוטומטית בכל לילה. חידה #{{PUZZLE}}.">
+<meta property="og:title" content="סמנטעל היום: תשובה, רמזים ופתרון לחידה #{{PUZZLE}}">
+<meta property="og:description" content="תקועים בסמנטעל היום? רמזים מהעדין לחושפני לחידה #{{PUZZLE}} ({{DAY}}), והתשובה למילה היומית מוסתרת עד שתלחצו. הפתרון החדש מתעדכן אוטומטית בכל לילה.">
 <meta property="og:image" content="https://on404.github.io/BreakTheFun_Semantle/icons/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -35,7 +35,7 @@
  "dateModified": "{{UPDATED}}"}
 </script>
 </head>
-<body data-title="T1">
+<body data-title="T1" data-n="{{PUZZLE}}">
 <div class="wrap">
   <header>
     <a class="brand" href="./"><img src="icons/logo-96.webp" alt="" width="40" height="40"><span>Break<b>The</b>Fun</span></a>
@@ -56,7 +56,7 @@
 
   <h1 class="he" data-i18n="P1">סמנטעל: התשובה של היום</h1>
   <p class="intro" data-i18n="P2">הפתרון היומי לסמנטעל: בכל חצות המערכת פותרת עבורכם אוטומטית את המילה הסודית, כדי שתוכלו לחזור לישון. תקועים על 998/1000 כבר שעה? קחו רמזים הדרגתיים. התשובה הסופית מוסתרת למניעת ספוילרים – תלחצו רק אם באמת נשברתם.</p>
-  <p class="intro nojs" lang="he" dir="rtl">הפתרון האחרון: חידה #{{PUZZLE}} ({{DATE}}). הפעילו JavaScript כדי לראות רמזים ואת המילה.</p>
+  <p class="intro nojs" lang="he" dir="rtl">הפתרון האחרון: חידה #{{PUZZLE}} ({{DATE}}). הרמזים כאן למטה. כדי לחשוף את המילה, הפעילו JavaScript.</p>
 
   <section id="today" class="today hidden" aria-live="polite">
     <div class="meta" id="meta" data-i18n="H7">Loading…</div>
@@ -126,7 +126,7 @@
     const steps = hintSteps(entry);
     const key = "hints-" + entry.puzzle;
     let shown = Math.min(+store.get(key) || 0, steps.length);
-    const wrap = el("div", "hints");
+    const wrap = el("div", "hints"); wrap.dataset.nosnippet = "";   // no hints in the text a search engine shows
     const head = el("div", "hinthead"), dots = el("div", "dots");
     dots.setAttribute("aria-hidden", "true");
     head.append(el("b", null, t("U2")), dots);
@@ -135,12 +135,12 @@
     const draw = () => {
       dots.replaceChildren(...steps.map((_, k) => el("i", k < shown ? "on" : null)));
       list.replaceChildren();
-      steps.slice(0, shown).forEach((s) => {
-        const li = el("li");
+      steps.forEach((s, k) => {              // every hint is in the page; the next one opens with a click
+        const li = el("li"); li.hidden = k >= shown;
         const v = el("span", "hv" + (s.long ? " long" : ""), s.value); if (s.he) { v.lang = "he"; v.dir = "rtl"; }
         li.className = s.long ? "long" : "";
         li.append(el("span", "hl", s.label), v);
-        if (s.src && /^https:\/\/he\.(wiktionary|wikipedia)\.org\//.test(s.src)) { const a = el("a", "hn", t("CL_src")); a.href = s.src; a.target = "_blank"; a.rel = "noopener"; li.append(a); }
+        if (!li.hidden && s.src && /^https:\/\/he\.(wiktionary|wikipedia)\.org\//.test(s.src)) { const a = el("a", "hn", t("CL_src")); a.href = s.src; a.target = "_blank"; a.rel = "noopener"; li.append(a); }
         list.append(li);
       });
       btn.hidden = shown >= steps.length;

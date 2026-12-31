@@ -74,3 +74,22 @@ def test_every_page_links_to_the_channel_the_posts_go_to():
     for name in ("index", "calc", "stats", "llm", "privacy"):
         page = open(os.path.join(ROOT, "site", f"{name}.html"), encoding="utf-8").read()
         assert f'href="https://t.me/{notify.CHANNEL}"' in page, name
+
+
+def test_hints_are_in_the_page_itself_but_never_the_word_or_its_links():
+    tr = lambda k, **p: k
+    e = {"word": "סודי", "clues": [{"kind": "definition", "he": "דבר ש<אין> לספר", "src": "https://he.wiktionary.org/wiki/סודי"}]}
+    from html import escape
+    html = build_site.static_hints(e, tr, escape)
+    assert html.count('<details class="nojs">') == 3 and "דבר ש&lt;אין&gt; לספר" in html
+    assert "סודי" not in html and "wiktionary" not in html
+
+
+def test_the_home_page_questions_are_also_structured_data():
+    import json, re
+    T = {"Q1": "מה </script>?", "Q2": "זה."}
+    page = build_site.add_faq('<head></head><h3 data-i18n="Q1">x</h3>\n    <p data-i18n="Q2">y</p>', T)
+    data = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    assert len(data) == 1
+    q = json.loads(data[0])["mainEntity"][0]
+    assert q["name"] == T["Q1"] and q["acceptedAnswer"]["text"] == T["Q2"]

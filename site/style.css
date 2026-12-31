@@ -252,3 +252,8 @@ svg { direction: ltr; }
 .duel input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .duelout { margin: 14px 0 0; }
 .duelout span { display: block; margin-bottom: 12px; }
+
+/* without JavaScript the hints open one by one, and the buttons that need it are not shown */
+html:not(.js) .revealbar, html:not(.js) .hints > button, html:not(.js) .hints .dots { display: none; }
+.hints details { margin-top: 8px; }
+.hints details p { margin: 4px 0 0; }
